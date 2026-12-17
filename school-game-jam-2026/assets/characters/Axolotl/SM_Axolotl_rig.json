@@ -1,0 +1,28 @@
+{
+ "name": "Axolotl",
+ "rig": "Generic",
+ "root": "root",
+ "bones": [
+  "Hips",
+  "Spine",
+  "Head",
+  "Tail1",
+  "Tail2",
+  "LeftGill1",
+  "LeftGill2",
+  "LeftGill3",
+  "LeftPaw",
+  "LeftFoot",
+  "RightGill1",
+  "RightGill2",
+  "RightGill3",
+  "RightPaw",
+  "RightFoot"
+ ],
+ "height_m": 0.42,
+ "lod_tris": [
+  3736,
+  1600,
+  800
+ ]
+}
