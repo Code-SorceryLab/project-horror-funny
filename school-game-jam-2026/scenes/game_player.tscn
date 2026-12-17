@@ -2,11 +2,15 @@
 
 [ext_resource type="PackedScene" uid="uid://cqjucg67u2byl" path="res://scenes/ui.tscn" id="1_84i4m"]
 [ext_resource type="Script" uid="uid://4qlux2aoecfp" path="res://scripts/game_player.gd" id="1_wv330"]
-[ext_resource type="PackedScene" uid="uid://ce81mtkmfab1t" path="res://scenes/environment.tscn" id="2_it57u"]
+[ext_resource type="PackedScene" uid="uid://dh8tj4loodvff" path="res://scenes/environment_manager.tscn" id="3_it57u"]
+[ext_resource type="PackedScene" uid="uid://ctr7l0jtml60f" path="res://scenes/player.tscn" id="4_3r2qe"]
 
 [node name="GamePlayer" type="Node2D" unique_id=110956673]
 script = ExtResource("1_wv330")
 
-[node name="Environment" parent="." unique_id=1652469959 instance=ExtResource("2_it57u")]
-
 [node name="UI" parent="." unique_id=606097481 instance=ExtResource("1_84i4m")]
+
+[node name="EnvironmentManager" parent="." unique_id=1652469959 instance=ExtResource("3_it57u")]
+player_scene = ExtResource("4_3r2qe")
+starting_room_path = "uid://dkaqfqmddb33a"
+starting_spawn_id = &"Default"

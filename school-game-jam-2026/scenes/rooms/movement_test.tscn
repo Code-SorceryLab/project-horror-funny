@@ -1,0 +1,147 @@
+[gd_scene format=3 uid="uid://dkaqfqmddb33a"]
+
+[ext_resource type="Script" uid="uid://clsqtlbibq87b" path="res://scripts/room.gd" id="1_xwmsb"]
+[ext_resource type="Script" uid="uid://d2heydrqyu2ja" path="res://scripts/transition_area.gd" id="2_mbaby"]
+[ext_resource type="Texture2D" uid="uid://ddasoxygl58tc" path="res://assets/sprites/office_chair.png" id="3_08yfk"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_755td"]
+size = Vector2(1957, 145)
+
+[sub_resource type="Gradient" id="Gradient_08uda"]
+colors = PackedColorArray(0, 0, 0, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_755td"]
+gradient = SubResource("Gradient_08uda")
+width = 32
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_08uda"]
+size = Vector2(140, 424)
+
+[node name="MovementTest" type="Node2D" unique_id=1371889193 node_paths=PackedStringArray("y_sort_root", "spawn_points_container")]
+script = ExtResource("1_xwmsb")
+room_id = &"movement_test"
+y_sort_root = NodePath("Level")
+spawn_points_container = NodePath("SpawnPoints")
+
+[node name="Level" type="Node2D" parent="." unique_id=1644411010]
+
+[node name="Wall" type="StaticBody2D" parent="Level" unique_id=993029027]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Wall" unique_id=1685513756]
+position = Vector2(968.5, 62.5)
+shape = SubResource("RectangleShape2D_755td")
+
+[node name="TextureRect" type="TextureRect" parent="Level/Wall/CollisionShape2D" unique_id=155670809]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -988.5
+offset_top = -72.5
+offset_right = 988.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture1D_755td")
+
+[node name="Wall2" type="StaticBody2D" parent="Level" unique_id=68119561]
+position = Vector2(0, 963)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Wall2" unique_id=1396844847]
+position = Vector2(968.5, 62.5)
+shape = SubResource("RectangleShape2D_755td")
+
+[node name="TextureRect" type="TextureRect" parent="Level/Wall2/CollisionShape2D" unique_id=1372006405]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -988.5
+offset_top = -72.5
+offset_right = 988.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture1D_755td")
+
+[node name="Wall3" type="StaticBody2D" parent="Level" unique_id=344536551]
+position = Vector2(115, -1479)
+rotation = 1.5707964
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Wall3" unique_id=1719180838]
+position = Vector2(968.5, 62.5)
+shape = SubResource("RectangleShape2D_755td")
+
+[node name="TextureRect" type="TextureRect" parent="Level/Wall3/CollisionShape2D" unique_id=663159587]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -988.5
+offset_top = -72.5
+offset_right = 988.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture1D_755td")
+
+[node name="Wall4" type="StaticBody2D" parent="Level" unique_id=2051625290]
+position = Vector2(115, 851)
+rotation = 1.5707964
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Wall4" unique_id=1327163051]
+position = Vector2(968.5, 62.5)
+shape = SubResource("RectangleShape2D_755td")
+
+[node name="TextureRect" type="TextureRect" parent="Level/Wall4/CollisionShape2D" unique_id=1383751175]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -988.5
+offset_top = -72.5
+offset_right = 988.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture1D_755td")
+
+[node name="Wall5" type="StaticBody2D" parent="Level" unique_id=820639625]
+position = Vector2(1937, -391)
+rotation = 1.5707964
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Wall5" unique_id=1547659073]
+position = Vector2(968.5, 62.5)
+shape = SubResource("RectangleShape2D_755td")
+
+[node name="TextureRect" type="TextureRect" parent="Level/Wall5/CollisionShape2D" unique_id=393134244]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -988.5
+offset_top = -72.5
+offset_right = 988.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture1D_755td")
+
+[node name="Transitions" type="Node2D" parent="Level" unique_id=909231686]
+
+[node name="TransitionArea" type="Area2D" parent="Level/Transitions" unique_id=1770664238]
+position = Vector2(-78, 465)
+script = ExtResource("2_mbaby")
+target_room_path = "uid://c6kxdny82mou2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Transitions/TransitionArea" unique_id=1850316285]
+position = Vector2(60, 202)
+shape = SubResource("RectangleShape2D_08uda")
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=60237236]
+position = Vector2(287, 655)
+
+[node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=695191057]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=533827542]
+texture_filter = 1
+position = Vector2(701, 417)
+scale = Vector2(10, 10)
+texture = ExtResource("3_08yfk")
+
+[connection signal="body_entered" from="Level/Transitions/TransitionArea" to="Level/Transitions/TransitionArea" method="_on_body_entered"]

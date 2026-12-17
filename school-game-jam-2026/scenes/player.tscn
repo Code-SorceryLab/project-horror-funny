@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://ctr7l0jtml60f"]
+
+[ext_resource type="Script" uid="uid://ci7ulg4m2jhxd" path="res://scripts/player.gd" id="1_3vyb7"]
+
+[sub_resource type="Gradient" id="Gradient_nyyim"]
+colors = PackedColorArray(0.4118154, 0.5337894, 0.8025197, 1, 0.4117647, 0.53333336, 0.8039216, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_08uda"]
+gradient = SubResource("Gradient_nyyim")
+width = 32
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nyyim"]
+size = Vector2(40, 40)
+
+[node name="Player" type="CharacterBody2D" unique_id=743603043]
+script = ExtResource("1_3vyb7")
+
+[node name="SpriteRoot" type="Node2D" parent="." unique_id=1049406705]
+
+[node name="TEMP" type="Node2D" parent="SpriteRoot" unique_id=1534844696]
+
+[node name="TextureRect" type="TextureRect" parent="SpriteRoot/TEMP" unique_id=1336388930]
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+texture = SubResource("GradientTexture1D_08uda")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1490204160]
+shape = SubResource("RectangleShape2D_nyyim")

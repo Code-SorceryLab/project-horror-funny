@@ -1,7 +1,8 @@
-[gd_scene format=3 uid="uid://dkaqfqmddb33a"]
+[gd_scene format=3 uid="uid://c6kxdny82mou2"]
 
-[ext_resource type="Script" uid="uid://d2heydrqyu2ja" path="res://scripts/transition_area.gd" id="1_755td"]
-[ext_resource type="Script" uid="uid://ci7ulg4m2jhxd" path="res://scripts/player.gd" id="1_nyyim"]
+[ext_resource type="Script" uid="uid://clsqtlbibq87b" path="res://scripts/room.gd" id="1_i3fwb"]
+[ext_resource type="Script" uid="uid://d2heydrqyu2ja" path="res://scripts/transition_area.gd" id="2_u75bg"]
+[ext_resource type="Texture2D" uid="uid://ddasoxygl58tc" path="res://assets/sprites/office_chair.png" id="3_suqah"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_755td"]
 size = Vector2(1957, 145)
@@ -14,19 +15,13 @@ gradient = SubResource("Gradient_08uda")
 width = 32
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_08uda"]
-size = Vector2(251, 424)
+size = Vector2(155, 424)
 
-[sub_resource type="Gradient" id="Gradient_nyyim"]
-colors = PackedColorArray(0.4118154, 0.5337894, 0.8025197, 1, 0.4117647, 0.53333336, 0.8039216, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_08uda"]
-gradient = SubResource("Gradient_nyyim")
-width = 32
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_nyyim"]
-size = Vector2(40, 40)
-
-[node name="MovementTest" type="Node2D" unique_id=1371889193]
+[node name="StartingRoom" type="Node2D" unique_id=1371889193 node_paths=PackedStringArray("y_sort_root", "spawn_points_container")]
+script = ExtResource("1_i3fwb")
+room_id = &"starting_room"
+y_sort_root = NodePath("Level")
+spawn_points_container = NodePath("SpawnPoints")
 
 [node name="Level" type="Node2D" parent="." unique_id=1644411010]
 
@@ -131,28 +126,22 @@ texture = SubResource("GradientTexture1D_755td")
 
 [node name="TransitionArea" type="Area2D" parent="Level/Transitions" unique_id=1770664238]
 position = Vector2(-78, 465)
-script = ExtResource("1_755td")
+script = ExtResource("2_u75bg")
+target_room_path = "uid://dkaqfqmddb33a"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Transitions/TransitionArea" unique_id=1850316285]
-position = Vector2(115.5, 202)
+position = Vector2(67.5, 202)
 shape = SubResource("RectangleShape2D_08uda")
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=369448162]
-position = Vector2(554, 316)
-script = ExtResource("1_nyyim")
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=60237236]
+position = Vector2(287, 655)
 
-[node name="SpriteRoot" type="Node2D" parent="Player" unique_id=128601379]
+[node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=695191057]
 
-[node name="TEMP" type="Node2D" parent="Player/SpriteRoot" unique_id=1821473272]
-
-[node name="TextureRect" type="TextureRect" parent="Player/SpriteRoot/TEMP" unique_id=776832011]
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
-texture = SubResource("GradientTexture1D_08uda")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1433596783]
-shape = SubResource("RectangleShape2D_nyyim")
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=533827542]
+texture_filter = 1
+position = Vector2(1315, 650)
+scale = Vector2(10, 10)
+texture = ExtResource("3_suqah")
 
 [connection signal="body_entered" from="Level/Transitions/TransitionArea" to="Level/Transitions/TransitionArea" method="_on_body_entered"]
