@@ -5,7 +5,8 @@ extends EditorScenePostImport
 ## - looping clips get LOOP_LINEAR (sit_down and stand_up play once);
 ## - the exported LOD1/LOD2 meshes are removed: Godot builds its own LODs from LOD0 (meshes/generate_lods).
 
-const LOOPING := ["talk_gesture", "queue_idle", "look_tablet", "use_terminal", "sit_idle", "idle", "waddle", "wave", "happy"]
+const LOOPING := ["talk_gesture", "queue_idle", "look_tablet", "use_terminal", "sit_idle", "idle", "waddle", "wave", "happy",
+	"red_pen_note", "careful_son", "big_laugh", "festive_wave", "think_chin", "arms_crossed", "possessed_idle", "possessed_shamble"]
 
 func _post_import(scene: Node) -> Object:
 	for ap: AnimationPlayer in scene.find_children("*", "AnimationPlayer", true, false):

@@ -43,7 +43,10 @@ func _run():
 		check(black == 0, c + ": black materials")
 		check(not meshes.any(func(n): return n.ends_with("LOD1") or n.ends_with("LOD2")), c + ": LOD1/LOD2 still there")
 		if c in PEOPLE:
-			check(anims.size() == 7, c + ": expected 7 clips")
+			var need := ["talk_gesture", "queue_idle", "look_tablet", "use_terminal", "sit_down", "sit_idle", "stand_up"]
+			if c.begins_with("Cris"): need += ["red_pen_note", "careful_son", "possessed_idle", "possessed_shamble", "lurch"]
+			for n in need: check(ap.has_animation(n), c + ": missing clip " + n)
+			check(anims.size() >= 9, c + ": expected the 7 shared clips plus 2 of its own")
 			var rest_hips = bone_pos(sk, "Hips").y
 			at(ap, "queue_idle", 1.0)
 			var lf = bone_pos(sk, "LeftFoot"); var rf = bone_pos(sk, "RightFoot")
