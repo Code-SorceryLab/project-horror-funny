@@ -1,7 +1,7 @@
 extends SceneTree
 # Run from the project folder:  godot --headless --path . -s res://assets/characters/test_npcs.gd   (prints RESULT PASS or the failures)
 # Plays the NPC clips in Godot and measures bones in world space (metres, Y up, model front +Z).
-const PEOPLE = ["Cris/SM_Cris", "Ken/SM_Ken", "Annie-Lee/SM_Annie", "Ali/SM_Ali", "Usman/SM_Usman", "Mariana/SM_Mariana"]
+const PEOPLE = ["Cris/SM_Cris", "Ken/SM_Ken", "Annie-Lee/SM_Annie", "Ali/SM_Ali", "Usman/SM_Usman", "Mariana/SM_Mariana", "Wilson/SM_Wilson", "JP/SM_JP"]
 var fails := []
 
 func _initialize():
