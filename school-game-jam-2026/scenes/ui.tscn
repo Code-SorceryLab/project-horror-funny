@@ -4,8 +4,9 @@
 [ext_resource type="Script" uid="uid://cfq3s44nvsygf" path="res://scripts/ui.gd" id="1_x4jx1"]
 [ext_resource type="Texture2D" uid="uid://b3w72mwtjk7kt" path="res://assets/backgrounds/Title Screen Programmer Art.png" id="3_yev5y"]
 
-[node name="UI" type="CanvasLayer" unique_id=198208837]
+[node name="UI" type="CanvasLayer" unique_id=198208837 node_paths=PackedStringArray("interact_prompt")]
 script = ExtResource("1_x4jx1")
+interact_prompt = NodePath("PanelContainer/MarginContainer/InteractPrompt")
 
 [node name="TitleScreen" type="Control" parent="." unique_id=1563121645]
 layout_mode = 3
@@ -66,6 +67,35 @@ theme_override_fonts/font = ExtResource("1_nt7q6")
 theme_override_font_sizes/font_size = 32
 text = "Exit Game
 "
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=586761499]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -41.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 3
+offset_transform_enabled = true
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer" unique_id=675398549]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 24
+
+[node name="InteractPrompt" type="RichTextLabel" parent="PanelContainer/MarginContainer" unique_id=167992926]
+layout_mode = 2
+theme_override_fonts/normal_font = ExtResource("1_nt7q6")
+theme_override_font_sizes/normal_font_size = 36
+bbcode_enabled = true
+text = "Test Text"
+fit_content = true
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ScreenFader" type="ColorRect" parent="." unique_id=1480568882]
 anchors_preset = 15

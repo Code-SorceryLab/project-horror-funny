@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c6kxdny82mou2"]
 
 [ext_resource type="Script" uid="uid://clsqtlbibq87b" path="res://scripts/room.gd" id="1_i3fwb"]
+[ext_resource type="Texture2D" uid="uid://b3w72mwtjk7kt" path="res://assets/backgrounds/Title Screen Programmer Art.png" id="2_suqah"]
 [ext_resource type="Script" uid="uid://d2heydrqyu2ja" path="res://scripts/transition_area.gd" id="2_u75bg"]
 [ext_resource type="Texture2D" uid="uid://ddasoxygl58tc" path="res://assets/sprites/office_chair.png" id="3_suqah"]
 
@@ -17,11 +18,19 @@ width = 32
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_08uda"]
 size = Vector2(155, 424)
 
-[node name="StartingRoom" type="Node2D" unique_id=1371889193 node_paths=PackedStringArray("y_sort_root", "spawn_points_container")]
+[node name="StartingRoom" type="Node2D" unique_id=1371889193 node_paths=PackedStringArray("background", "y_sort_root", "spawn_points_container")]
 script = ExtResource("1_i3fwb")
 room_id = &"starting_room"
+background = NodePath("BackgroundSprite")
 y_sort_root = NodePath("Level")
 spawn_points_container = NodePath("SpawnPoints")
+
+[node name="BackgroundSprite" type="Sprite2D" parent="." unique_id=30749893]
+texture_filter = 1
+position = Vector2(-64, -6.9999847)
+scale = Vector2(1.0885416, 1.0453703)
+texture = ExtResource("2_suqah")
+centered = false
 
 [node name="Level" type="Node2D" parent="." unique_id=1644411010]
 
@@ -130,7 +139,7 @@ script = ExtResource("2_u75bg")
 target_room_path = "uid://dkaqfqmddb33a"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/Transitions/TransitionArea" unique_id=1850316285]
-position = Vector2(67.5, 202)
+position = Vector2(1, 198)
 shape = SubResource("RectangleShape2D_08uda")
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=60237236]
