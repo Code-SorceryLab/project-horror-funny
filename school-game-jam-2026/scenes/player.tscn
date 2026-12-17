@@ -12,6 +12,9 @@ width = 32
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nyyim"]
 size = Vector2(40, 40)
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_mbaby"]
+radius = 50.0
+
 [node name="Player" type="CharacterBody2D" unique_id=743603043]
 script = ExtResource("1_3vyb7")
 
@@ -28,3 +31,14 @@ texture = SubResource("GradientTexture1D_08uda")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1490204160]
 shape = SubResource("RectangleShape2D_nyyim")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1049304866]
+position_smoothing_enabled = true
+
+[node name="InteractionFinder" type="Area2D" parent="." unique_id=1208981384]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionFinder" unique_id=1142064618]
+shape = SubResource("CircleShape2D_mbaby")

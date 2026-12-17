@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://ci18x08drud6c"]
+
+[ext_resource type="Texture2D" uid="uid://ddasoxygl58tc" path="res://assets/sprites/office_chair.png" id="1_rok02"]
+[ext_resource type="Script" uid="uid://ccefyp8qrfpjw" path="res://scripts/furniture_prop.gd" id="1_y1uh3"]
+[ext_resource type="Script" uid="uid://bbostjeb2xy1d" path="res://scripts/interactable.gd" id="2_xefsg"]
+[ext_resource type="Resource" uid="uid://bkhcwtrl8yhar" path="res://resources/props/office_chair.tres" id="2_y1uh3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rok02"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y1uh3"]
+
+[node name="FurnitureProp" type="StaticBody2D" unique_id=1393724497]
+scale = Vector2(10, 10)
+collision_mask = 0
+script = ExtResource("1_y1uh3")
+prop_data = ExtResource("2_y1uh3")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1957061224]
+texture_filter = 1
+texture = ExtResource("1_rok02")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=506566239]
+shape = SubResource("RectangleShape2D_rok02")
+
+[node name="Interactable" type="Area2D" parent="." unique_id=1121330774]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_xefsg")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable" unique_id=2117181750]
+shape = SubResource("RectangleShape2D_y1uh3")

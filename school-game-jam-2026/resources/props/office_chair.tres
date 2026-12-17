@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PropData" format=3 uid="uid://bkhcwtrl8yhar"]
+
+[ext_resource type="Script" uid="uid://ct02geauelewe" path="res://scripts/prop_data.gd" id="1_4a4ek"]
+[ext_resource type="Texture2D" uid="uid://ddasoxygl58tc" path="res://assets/sprites/office_chair.png" id="2_t7i43"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_t7i43"]
+
+[resource]
+script = ExtResource("1_4a4ek")
+prop_id = &"office_chair"
+texture = ExtResource("2_t7i43")
+examine_text = "\"This is a chair\""
+interact_shape = SubResource("CircleShape2D_t7i43")
+metadata/_custom_type_script = "uid://ct02geauelewe"
