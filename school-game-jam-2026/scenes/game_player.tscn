@@ -1,3 +1,12 @@
 [gd_scene format=3 uid="uid://g154dclfo7yc"]
 
+[ext_resource type="PackedScene" uid="uid://cqjucg67u2byl" path="res://scenes/ui.tscn" id="1_84i4m"]
+[ext_resource type="Script" uid="uid://4qlux2aoecfp" path="res://scripts/game_player.gd" id="1_wv330"]
+[ext_resource type="PackedScene" uid="uid://ce81mtkmfab1t" path="res://scenes/environment.tscn" id="2_it57u"]
+
 [node name="GamePlayer" type="Node2D" unique_id=110956673]
+script = ExtResource("1_wv330")
+
+[node name="Environment" parent="." unique_id=1652469959 instance=ExtResource("2_it57u")]
+
+[node name="UI" parent="." unique_id=606097481 instance=ExtResource("1_84i4m")]
