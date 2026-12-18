@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "laptop"
 display_name = "Laptop"
-description = "Battery 3%.\nOne tab is open: 'how to defend a thesis from aliens'."
+description = "A faculty laptop. 61% battery. The lid is sticky.\nUse: charge the camcorder from it (+50% battery). Then it is dead."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 0

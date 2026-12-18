@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "paper_draft"
 display_name = "Paper Draft"
-description = "Page 1 of 40. Someone wrote 'passive voice!!'\nin red pen over every line."
+description = "Page 1 of 40 of a paper draft, covered in red pen.\nUse: read Cris's margin notes. They tell you how he reviews."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 0

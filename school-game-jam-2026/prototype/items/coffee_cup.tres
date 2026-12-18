@@ -8,12 +8,12 @@
 script = ExtResource("1_s")
 id = "coffee_cup"
 display_name = "Coffee Cup"
-description = "Cold open-house coffee in a paper cup.\nIt tastes like an 8 a.m. lecture."
+description = "Cold coffee in a paper cup. Someone left it half full.\nDrink: calms you down a lot (stress -50) and +15 health."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 1
 heal = 15
-stress_relief = 25
+stress_relief = 50
 charges = 1
 cooldown = 3.0
 use_text = "You drink the cold coffee. Your hands stop shaking. A bit."

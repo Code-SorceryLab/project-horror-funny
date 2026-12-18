@@ -51,14 +51,30 @@ func _ready() -> void:
 	frame.offset_left = -960; frame.offset_right = 960; frame.offset_top = -540; frame.offset_bottom = 540
 	add_child(frame)
 	frame.add_child(_text("ARCHIVE 3030  -  DRAFT REVIEW  -  C. POLITOWSKI", 40, GREEN, Vector2(140, 90)))
-	frame.add_child(_text("Fix the draft before it is submitted. Stamp every line.", 30, DIM, Vector2(140, 150)))
+	frame.add_child(_text("Stamp each of the 6 lines the way Cris would.  Up/Down picks a line.  1, 2 or 3 stamps it.", 28, Color(0.55, 0.85, 0.6), Vector2(140, 150)))
+	# the rules, always on screen, with a worked example
+	var rules := _text("", 27, Color(0.7, 0.92, 0.72), Vector2(1190, 250))
+	rules.size = Vector2(620, 600)
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rules.text = "HOW CRIS REVIEWS\n\n" + \
+		"[1] KEEP\nShort, plain and true. Leave it.\n\n" + \
+		"[2] REPHRASE\nThe right idea in the wrong words: passive voice (\"was done by\"), fancy words (\"utilize\"), a number first.\n\n" + \
+		"[3] REMOVE\nSays nothing: it repeats itself, or it is filler, or an empty list.\n\n" + \
+		"EXAMPLE\n\"The data was collected by us.\"\nREPHRASE: \"We collected the data.\"\n\n" + \
+		"A wrong stamp: Cris comes, and you have 10 s to stamp a line right. 3 wrong: the draft starts again."
+	var rb := ColorRect.new()
+	rb.color = Color(0.0, 0.1, 0.03, 0.9)
+	rb.position = Vector2(1165, 230)
+	rb.size = Vector2(670, 740)
+	frame.add_child(rb)
+	frame.add_child(rules)
 	for i in LINES.size():
 		var l := _text("", 34, GREEN, Vector2(140, 250 + i * 90))
 		frame.add_child(l)
 		_rows.append(l)
 	_status = _text("", 30, GREEN, Vector2(140, 820))
 	frame.add_child(_status)
-	_timer = _text("", 44, RED, Vector2(1450, 90))
+	_timer = _text("", 44, RED, Vector2(1450, 150))
 	frame.add_child(_timer)
 	_say = _text("", 40, RED, Vector2(140, 880))
 	frame.add_child(_say)
@@ -196,7 +212,7 @@ func _hallucination() -> void:
 	var was: Camera3D = game.vp.get_camera_3d()
 	visible = false
 	cam.make_current()
-	game.scare(2)
+	game.scare(2, 0.0, e)
 	game.cris_say("what_happened_and_why_so_late", e)
 	await get_tree().create_timer(0.75).timeout
 	e.global_transform = keep

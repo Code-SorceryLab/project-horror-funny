@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "red_pen"
 display_name = "Red Pen"
-description = "A red pen with a sharp metal tip.\nEquip it, then stab with the left mouse button or F."
+description = "A red pen with a sharp metal tip.\nEquip it, then stab with [F] or the left mouse button. It stops him for a few seconds."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 3

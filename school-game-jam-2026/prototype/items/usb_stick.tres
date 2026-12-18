@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "usb_stick"
 display_name = "USB Stick"
-description = "A USB stick. The label reads 'FINAL_final_v3_REAL'.\nIt is warm. It should not be warm."
+description = "A USB stick. The label reads \"FINAL_final_v3_REAL\".\nIt is warm. It should not be warm."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 0

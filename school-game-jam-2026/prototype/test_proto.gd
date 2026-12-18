@@ -228,12 +228,142 @@ func _initialize() -> void:
 	g.playing = true
 	g.busy = false
 	g.player.locked = false
+	g.controls = "tank"
 	g.player.global_position = ProtoRooms.ATRIUM + Vector3(0, 0, 6.0)
 	g.player.rotation.y = 0.0
 	Input.action_press("move_forward")
 	for f in 120: await physics_frame
 	Input.action_release("move_forward")
 	check(g.player.global_position.z < ProtoRooms.ATRIUM.z + 6.95, "the glass entrance blocks the player (z %.2f)" % (g.player.global_position.z - ProtoRooms.ATRIUM.z))
+	# the stairwell door must not fire again after the ending teleports the player to the lecture hall
+	var stair: Dictionary = g.kit.interactables.filter(func(d): return d.get("end", false))[0]
+	g._current = stair
+	g.enter("lecture", g.sets.lecture.start, PI)
+	check(g._current.is_empty(), "a teleport clears the last room's door")
+	g._current = stair
+	g.busy = false
+	g.player.locked = false
+	g.interact()
+	check(not g.busy and g.room == "lecture", "a stale door from another room does nothing")
+	g.enter("atrium", ProtoRooms.ATRIUM, 0.0)
+	# SETTINGS: a volume reaches its bus, and the values come back after a reload
+	g.set_option("music", 0.5)
+	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Score")) - linear_to_db(0.5)) < 0.1, "the music volume sets the Score bus")
+	g.brightness = 0.8
+	g.controls = "tank"
+	g.save_settings()
+	g.vol.music = 1.0
+	g.brightness = 0.5
+	g.controls = "modern"
+	g._load_settings()
+	check(is_equal_approx(g.vol.music, 0.5) and is_equal_approx(g.brightness, 0.8) and g.controls == "tank", "settings save and load")
+	g.set_option("music", 0.8)
+	g.brightness = 0.5
+	g.controls = "modern"
+	g.save_settings()
+	var opt = g.open_options()
+	await process_frame
+	check(paused and opt.visible, "Esc SETTINGS opens and pauses the game")
+	opt.close()
+	await process_frame
+	check(not paused and g.options == null, "SETTINGS closes and the game goes on")
+	# items: drop one and it lies on the floor with its charges; the laptop charges the camcorder
+	inv.clear()
+	inv.add("cookie_tin")
+	inv.slots[0].charges = 2
+	g.drop_item(0)
+	var dropped: Array = g.kit.interactables.filter(func(d): return d.get("dropped", false) and d.id == "cookie_tin")
+	check(not inv.has("cookie_tin") and dropped.size() == 1 and dropped[0].charges == 2, "a dropped item lies on the floor and keeps its charges")
+	check(dropped[0].node.get_node_or_null("Glint") != null, "a pickup has its glint")
+	inv.add("usb_stick")
+	g.drop_item(inv.slot_of("usb_stick"))
+	check(inv.has("usb_stick"), "a key item cannot be dropped")
+	inv.remove("usb_stick")
+	g.save_game()
+	for d in g.kit.interactables.filter(func(d): return d.get("dropped", false)):
+		g.kit.interactables.erase(d)
+	g.load_game()
+	check(g.kit.interactables.filter(func(d): return d.get("dropped", false) and d.id == "cookie_tin" and d.charges == 2).size() == 1, "a dropped item is still there after a reload")
+	inv.add("laptop")
+	g.battery = 30.0
+	inv.ready_at = 0.0
+	g.use_slot(inv.slot_of("laptop"))
+	check(is_equal_approx(g.battery, 80.0) and not inv.has("laptop"), "the laptop charges the camcorder (+50%) and is used up")
+	# a cookie thrown at Cris in a chase stops him
+	inv.add("cookie_tin")
+	inv.ready_at = 0.0
+	var est: int = g.enemy.state
+	g.enemy.state = 1          # CHASE (the enum is not reachable from a test script)
+	g.enemy.global_position = g.player.global_position + Vector3(0, 0, 2.0)
+	g.use_slot(inv.slot_of("cookie_tin"))
+	check(g.enemy.state == 3, "a thrown cookie stops Cris")
+	g.enemy.state = est
+	# the chaser: out of sight he is faster than a walk, slower than a run
+	g.enter("hall", ProtoRooms.HALL + Vector3(10.0, 0, 0), -PI / 2)
+	g.controls = "tank"
+	g.player.locked = false
+	g.busy = false
+	g.player.hp = 100
+	var ehome: Vector3 = g.enemy.global_position
+	var walk_caught := false
+	for run in [false, true]:
+		g.player.global_position = ProtoRooms.HALL + Vector3(10.0, 0, 0)
+		g.player.rotation.y = -PI / 2
+		g.player.locked = false
+		g.enemy.global_position = ProtoRooms.HALL + Vector3(12.5, 0, 0)
+		g.enemy.state = 1
+		g.enemy._cooldown = 0.0
+		Input.action_press("move_forward")
+		if run: Input.action_press("run")
+		var caught := false
+		var gap0: float = g.enemy.global_position.distance_to(g.player.global_position)
+		for f in 1800:                                # until he grabs, or 18 m down the hall (30 s at most)
+			await physics_frame
+			if g.enemy.state == 2 or g.player.locked:
+				caught = true
+				break
+			if g.player.global_position.x < ProtoRooms.HALL.x - 8.0:
+				break
+		Input.action_release("move_forward")
+		Input.action_release("run")
+		var gap: float = g.enemy.global_position.distance_to(g.player.global_position)
+		print("[chase] run=%s caught=%s gap %.1f -> %.1f" % [run, caught, gap0, gap])
+		if run:
+			check(not caught and gap > gap0 + 3.0, "a running student gets away from Cris (gap %.1f -> %.1f m)" % [gap0, gap])
+		else:
+			walk_caught = caught or gap < gap0 - 1.0
+		g.enemy.state = 0
+		await create_timer(2.5).timeout                   # let a grab finish
+		g.player.locked = false
+		g.busy = false
+	check(walk_caught, "Cris closes on a walking student")
+	g.enemy.state = est
+	g.enemy.global_position = ehome
+	g.player.hp = 100
+	g.enter("atrium", ProtoRooms.ATRIUM + Vector3(0, 0, 1.0), PI)
+	# MODERN controls: forward goes where the camera looks, and a camera cut does not flip it
+	g.controls = "modern"
+	g.player.locked = false
+	g.busy = false
+	g.player.global_position = ProtoRooms.ATRIUM + Vector3(0, 0, 1.0)
+	var cam: Camera3D = g.vp.get_camera_3d()
+	var fwd := Vector3(-cam.global_basis.z.x, 0, -cam.global_basis.z.z).normalized()
+	var start: Vector3 = g.player.global_position
+	Input.action_press("move_forward")
+	for f in 40: await physics_frame
+	var mid: Vector3 = g.player.global_position
+	for z in g.kit.zones:
+		if z.room == "atrium" and z.cam != cam:
+			(z.cam as Camera3D).make_current()
+			break
+	for f in 30: await physics_frame
+	Input.action_release("move_forward")
+	var moved: Vector3 = g.player.global_position - start
+	moved.y = 0.0
+	check(moved.length() > 0.3 and moved.normalized().dot(fwd) > 0.8, "MODERN: forward moves away from the camera (dot %.2f)" % moved.normalized().dot(fwd))
+	var after: Vector3 = g.player.global_position - mid
+	after.y = 0.0
+	check(after.length() < 0.05 or after.normalized().dot(fwd) > 0.8, "MODERN: a camera cut does not flip the direction")
 	g.playing = false
 	# clips the game plays
 	var need_player := ["queue_idle", "walk", "run", "walk_back", "turn_in_place", "pickup", "grabbed", "hurt", "death"]

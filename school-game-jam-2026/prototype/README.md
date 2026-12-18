@@ -29,9 +29,8 @@ Run `res://prototype/proto_main.tscn` (F6 in the editor). The game's own main sc
 
 | Key | Action |
 |---|---|
-| W / S or Up / Down | Walk forward / back |
-| A / D or Left / Right | Turn |
-| Shift | Run. Back + Shift: quick turn |
+| W A S D or arrows | MODERN controls (default): move where you press, as the camera sees it. TANK (SETTINGS): W/S walk, A/D turn |
+| Shift | Run. In TANK: back + Shift is a quick turn |
 | E, Space or Enter | Interact |
 | Tab or I | Status screen |
 | 1 to 0 | Use the item in that slot |
@@ -39,7 +38,7 @@ Run `res://prototype/proto_main.tscn` (F6 in the editor). The game's own main sc
 | N | Camcorder night vision |
 | H | Hint (in Cris's puzzle) |
 | F11 or Alt+Enter | Full screen |
-| Esc | Skip the intro |
+| Esc | Skip the intro. In the game: SETTINGS (pauses) |
 
 ## The slice
 
@@ -62,6 +61,14 @@ The 3D view always draws at a third of the window and the overlays are anchored,
 
 New sounds for this slice are in `assets/sounds/sfx/`: knocks, a door rattle, the growl, an alien scream, breathing, a chase loop, night vision on and off, and puzzle stamps. All are original and procedural (no samples, no AI model).
 
+## Settings, tutorial and items
+
+- SETTINGS (title menu, or Esc in the game; `proto_options.gd`): master, music, sound-effect and voice volume (4 buses: Master, Score, SFX, Voice), brightness, MODERN or TANK controls, subtitles, the tape filter, full screen and window size. Saved to `user://proto_settings.cfg`.
+- Tutorial: in the first, safe minutes a card at the top right asks for one thing at a time (move, pick up, Tab, N, Esc) and goes once you have done it.
+- Every pickup has a warm glint that pulses every 0.8 s (`shaders/glint.gdshader`).
+- Items: USE, EXAMINE and DROP on the status screen. A dropped item lies at your feet and keeps its charges. The coffee calms you, a cookie thrown at Cris in a chase stops him for 5 s, the laptop charges the camcorder (+50%), the paper draft gives Cris's review rules, and a key item used at its door opens it.
+- Voices: `assets/sounds/voice/` holds stand-in lines for Mariana, JP and the chorus (macOS system voices). Replace them with real reads under the same names.
+
 ## Tools and checks
 
 - `godot --headless --path . -s res://prototype/test_proto.gd` runs 105 checks: the items, the inventory (add, full, use, cooldown, remove, save and load), real key presses, Cris's puzzle (right stamps, the reset, the deadline, the hint), every scare, the grab, the lecture hall chase, the anchors, the cameras, the doors and the clips.
@@ -71,6 +78,8 @@ New sounds for this slice are in `assets/sounds/sfx/`: knocks, a door rattle, th
 - `godot --path . -s res://prototype/tools/cam_shots.gd -- <dir> [room]` renders every fixed camera to PNG.
 - `godot --path . res://prototype/proto_main.tscn -- --auto` plays the whole slice hands-free (for videos). `--from=title`, `--from=intro` and `--from=play` start later.
 - `tools/make_textures.py` and `tools/make_proto_sounds.py` remake the textures and the synth sounds.
+- `tools/make_logo.py` makes the OTU CLOSED HOUSE logo (`assets/ui/otu_logo.png`); `tools/make_dread_textures.py` makes the blood and handprint decals.
+- `godot --path . --resolution 1280x720 -s res://prototype/tools/scare_shots.gd -- <dir>` saves frames of the JP walk-up scare.
 
 ## Not done yet
 

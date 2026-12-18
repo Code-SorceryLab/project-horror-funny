@@ -10,6 +10,12 @@ enum State { DORMANT, CHASE, GRAB, STUNNED }
 const MODEL := "res://assets/characters/Cris/SM_Cris_enemy.fbx"
 const SPEED := 0.43            # matches possessed_shamble (0.34 m steps, 48 frames for 2 steps)
 const GRAB_RANGE := 0.85
+const UNSEEN_SPEED := 1.5      # when no camera sees him he closes the gap (horror-video research: the chaser must be able to catch
+                               # you): faster than a walk (0.92), slower than a run (2.3)
+const CHASE_SPEED := 0.75      # on camera, in play: a fast shamble, so a student who only walks is caught
+const LURCH_SPEED := 2.4       # on camera: a short lurch every 4-7 s
+var _lurch_left := 0.0
+var _lurch_wait := 7.0
 const BITE := 25
 
 var state := State.DORMANT
@@ -92,9 +98,24 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	rotation.y = rotate_toward(rotation.y, atan2(to.x, to.z), deg_to_rad(110.0) * delta)
 	if to.length() > GRAB_RANGE:
-		velocity = global_basis.z * SPEED
+		var speed := SPEED if game.auto else CHASE_SPEED
+		if not game.auto:                          # the attract run is timed to the slow shamble
+			_lurch_wait -= delta
+			if _lurch_wait <= 0.0 and to.length() > 2.0:
+				_lurch_wait = randf_range(4.0, 7.0)
+				_lurch_left = 1.0
+				game.sfx3d("enemy_growl", global_position + Vector3(0, 1.4, 0), 2.0)
+			var cam: Camera3D = game.vp.get_camera_3d()
+			var seen := cam != null and cam.is_position_in_frustum(global_position + Vector3(0, 1.2, 0))
+			if _lurch_left > 0.0:
+				_lurch_left -= delta
+				speed = LURCH_SPEED
+			elif not seen:
+				speed = UNSEEN_SPEED
+		velocity = global_basis.z * speed
 		move_and_slide()
 		_play("possessed_shamble")
+		ap.speed_scale = clampf(speed / SPEED, 1.0, 2.6)
 	elif _cooldown <= 0.0 and not player.locked:
 		_grab()
 	else:
@@ -102,6 +123,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _play(clip: String) -> void:
+	if clip != "possessed_shamble":
+		ap.speed_scale = 1.0                   # only the lurch plays the shamble fast
 	if ap.current_animation != clip:
 		ap.play(clip, 0.3)
 
@@ -118,6 +141,7 @@ func hit_by_pen() -> bool:
 	game.sfx("alien_possess", -4.0, 1.4)
 	game.cris_say("careful_son", self)
 	state = State.STUNNED
+	ap.speed_scale = 1.0
 	ap.play("shoved", 0.05)
 	var back := global_position + to.normalized() * 0.8
 	create_tween().tween_property(self, "global_position", back, 0.3).set_ease(Tween.EASE_OUT)
@@ -128,6 +152,16 @@ func hit_by_pen() -> bool:
 		stunned_first.emit()
 	_recover(hold)
 	return true
+
+
+## A thrown cookie: he stops, eats it, and says thanks the only way he can.
+func distract(seconds: float) -> void:
+	if state != State.CHASE:
+		return
+	state = State.STUNNED
+	_play("possessed_idle")
+	game.cris_say("i_bring_you_some_cookies", self)
+	_recover(seconds)
 
 
 func _recover(hold: float) -> void:
@@ -145,10 +179,11 @@ func _grab() -> void:
 	rotation.y = atan2(to.x, to.z)
 	player.rotation.y = rotation.y + PI                        # face each other
 	player.global_position = global_position + global_basis.z * 0.62
+	ap.speed_scale = 1.0
 	ap.play("grab", 0.1)
 	player.play("grabbed", 0.1)
 	if _first_grab:
-		game.scare(1)
+		game.scare(1, 0.0, self)
 	else:
 		game.sfx("desk_slam", 0.0, 0.9)
 		game.shake(0.6)

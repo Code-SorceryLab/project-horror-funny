@@ -6,6 +6,7 @@ extends RefCounted
 
 const MENU_ICONS := "res://assets/ui/menu_%s_64.png"
 const TITLE := "OTU CLOSED HOUSE"
+const LOGO := preload("res://assets/ui/otu_logo.png")
 
 var g: Node                     # proto_game.gd
 var _skip := false
@@ -58,6 +59,7 @@ func boot(from: String) -> void:
 		_:
 			await logo()
 			await warning()
+			await otu_sting()
 			await title()
 
 
@@ -135,7 +137,7 @@ func warning() -> void:
 	l.layer = 15
 	g.add_child(l)
 	var lab := Label.new()
-	lab.text = "WARNING\n\nThis prototype contains flashing lights, loud noises\nand academic deadlines.\n\nWear headphones. Play in the dark."
+	lab.text = "WARNING\n\nThis game has flashing lights, loud sounds and jump scares.\n\nPlay with headphones, in the dark."
 	lab.add_theme_font_override("font", ProtoKit.FONT)
 	lab.add_theme_font_size_override("font_size", 40)
 	lab.add_theme_color_override("font_color", Color(0.85, 0.82, 0.78))
@@ -149,6 +151,39 @@ func warning() -> void:
 	t.tween_interval(3.0)
 	t.tween_property(lab, "modulate:a", 0.0, 0.6)
 	await t.finished
+	l.queue_free()
+
+
+## The game's own logo, after the warning: a hit, the tape tears, OTU CLOSED HOUSE, gone (3.4 s).
+func otu_sting() -> void:
+	var l := CanvasLayer.new()
+	l.layer = 15
+	g.add_child(l)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	l.add_child(bg)
+	var img := TextureRect.new()
+	img.texture = LOGO
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	img.offset_left = 160; img.offset_right = -160; img.offset_top = 200; img.offset_bottom = -200
+	img.modulate.a = 0.0
+	l.add_child(img)
+	await tree().create_timer(0.5).timeout
+	g.sfx("sting_whoosh_hit", -2.0, 1.0, g.MUSIC)
+	g.set_filter_param("tracking", 0.9)
+	img.modulate.a = 1.0
+	await tree().create_timer(0.25).timeout
+	g.set_filter_param("tracking", 0.0)
+	await tree().create_timer(2.1).timeout
+	g.sfx("sting_tape_tear", -8.0, 1.0, g.MUSIC)
+	g.create_tween().tween_method(func(v): g.set_filter_param("fade_to_noise", v), 0.0, 1.0, 0.4)
+	await tree().create_timer(0.45).timeout
+	img.modulate.a = 0.0
+	g.set_filter_param("fade_to_noise", 0.0)
+	await tree().create_timer(0.1).timeout
 	l.queue_free()
 
 
@@ -171,24 +206,19 @@ func title() -> void:
 	_title_layer = CanvasLayer.new()
 	_title_layer.layer = 12
 	g.add_child(_title_layer)
-	var rt := RichTextLabel.new()
-	rt.bbcode_enabled = true
-	rt.fit_content = true
-	rt.scroll_active = false
-	rt.position = Vector2(130, 150)
-	rt.size = Vector2(1500, 160)
-	rt.add_theme_font_override("normal_font", ProtoKit.FONT)
-	rt.add_theme_font_size_override("normal_font_size", 110)
-	rt.add_theme_color_override("default_color", Color(0.9, 0.88, 0.84))
-	rt.install_effect(GlitchText.new())
-	rt.text = "[glitch amount=0.03 rate=2]%s[/glitch]" % TITLE
-	_title_layer.add_child(rt)
-	var subtitle := _big_label("an open house you will not leave", 36, Vector2(140, 290), Color(0.86, 0.72, 0.42))
+	var logo_img := TextureRect.new()
+	logo_img.texture = LOGO
+	logo_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_img.position = Vector2(60, 100)
+	logo_img.size = Vector2(900, 383)
+	logo_img.name = "Logo"
+	_title_layer.add_child(logo_img)
+	var subtitle := _big_label("the open house is over. nobody left.", 34, Vector2(150, 495), Color(0.86, 0.72, 0.42))
 	var keys := _big_label("F11  full screen", 22, Vector2(140, 970), Color(0.4, 0.4, 0.42))
 	_title_layer.add_child(keys)
 	_title_layer.add_child(subtitle)
 	var menu := VBoxContainer.new()
-	menu.position = Vector2(140, 470)
+	menu.position = Vector2(140, 580)
 	menu.add_theme_constant_override("separation", 14)
 	_title_layer.add_child(menu)
 	var foot := _big_label("CODE & SORCERY LAB  -  GAME JAM 2026 PROTOTYPE", 22, Vector2(140, 1010), Color(0.45, 0.45, 0.47))
@@ -219,9 +249,7 @@ func title() -> void:
 		return b
 	var start_b: Button = add.call("NEW GAME", "start", "new")
 	add.call("CONTINUE", "continue", "continue", g.has_save())
-	var filter_b: Button = add.call("FILTER: " + g.filter_mode.to_upper(), "settings", "filter")
-	var display_b: Button = add.call("DISPLAY: " + ("FULL SCREEN" if g.fullscreen else "WINDOW"), "settings", "display")
-	var size_b: Button = add.call("SIZE: %dx%d" % [g.window_size.x, g.window_size.y], "settings", "size")
+	var settings_b: Button = add.call("SETTINGS", "settings", "settings")
 	add.call("EXIT", "exit", "exit")
 	start_b.grab_focus()
 	var face_cam := Camera3D.new()
@@ -237,23 +265,17 @@ func title() -> void:
 	_title_t = 0.0
 	_idle = 0.0
 	var next_flash := 12.0
-	while choice.v in ["", "filter", "display", "size"]:
+	while choice.v in ["", "settings"]:
 		if not is_instance_valid(_title_layer) or _title_layer.is_queued_for_deletion():
 			return                                   # the menu was taken down from outside (tests)
-		if choice.v == "filter":
-			var modes := ["vhs", "mono", "clean"]
-			g.apply_filter(modes[(modes.find(g.filter_mode) + 1) % 3])
-			g.save_settings()
-			filter_b.text = "  FILTER: " + g.filter_mode.to_upper()
-		elif choice.v == "display":
-			g.set_fullscreen(not g.fullscreen)
-		elif choice.v == "size":
-			var sizes: Array = g.WINDOW_SIZES
-			var k := sizes.find(g.window_size)
-			g.set_window_size(sizes[(k + 1) % sizes.size()])
-		display_b.text = "  DISPLAY: " + ("FULL SCREEN" if g.fullscreen else "WINDOW")
-		size_b.text = "  SIZE: %dx%d" % [g.window_size.x, g.window_size.y]
-		choice.v = ""
+		if choice.v == "settings":
+			choice.v = ""
+			await g.open_options().closed
+			_idle = 0.0
+			settings_b.grab_focus()
+		if g.options:
+			await tree().process_frame
+			continue
 		_title_drift(figure)
 		# a frame or two of her face, now and then, too short to be sure
 		if _title_t > next_flash:
@@ -318,7 +340,7 @@ func _idle_scare(figure: Node3D) -> void:
 	figure.global_position = Vector3(eye.x, 0, eye.z) + Vector3(fwd.x, 0, fwd.z).normalized() * 1.1
 	figure.look_at(Vector3(eye.x, 0, eye.z), Vector3.UP, true)
 	_title_layer.visible = false
-	g.scare(3)
+	g.scare(3, 0.0, figure)
 	await tree().create_timer(1.1).timeout
 	g.ui.black()
 	await tree().create_timer(0.4).timeout
@@ -337,6 +359,9 @@ func _title_drift(figure: Node3D) -> void:
 	# every few seconds the picture tears; when it settles, the figure stands one step closer
 	var phase := fmod(t, 8.0)
 	g.set_filter_param("tracking", 0.9 if phase > 7.6 else 0.0)
+	var lg := _title_layer.get_node_or_null("Logo") if is_instance_valid(_title_layer) else null
+	if lg:
+		lg.position.x = 60.0 + (randf_range(-8.0, 8.0) if phase > 7.6 else 0.0)   # the logo tears with the tape
 	if phase < 0.04 and t > 1.0:
 		g.sfx("tension_sting", -16.0, 0.7)
 		figure.position.z = -5.4 + (int(t / 8.0) % 4) * 1.3
@@ -418,15 +443,21 @@ func intro() -> void:
 	await g.ui.fade(0.0, 1.2)
 	await wait(0.6)
 	var guide: Node3D = _intro_cast[0]
-	if not _skip: await g.ui.say("Mariana", "Welcome to the Faculty of Science! Our professors are on their coffee break.", "", g.auto)
+	if not _skip:
+		g.voice("mariana_welcome")
+		await g.ui.say("Mariana", "Okay, so this is the science atrium. Labs are upstairs, offices are on three.", "", g.auto)
 	ProtoLook.anim(guide).play("talk_gesture", 0.3)
-	if not _skip: await g.ui.say("Mariana", "They drink a lot of coffee. Paper season. Say hello, everyone!", "", g.auto)
+	if not _skip:
+		g.voice("mariana_coffee")
+		await g.ui.say("Mariana", "And these are some of our profs, on their coffee break. Say hi, guys.", "", g.auto)
 	if not _skip:
 		g.cris_say("servers_run_hot_i_turned_off_the_heat", null, -2.0)
 		AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Possessed"), 0, false)   # his own voice, for now
 		AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Possessed"), 1, false)
 		await wait(3.6)
-	if not _skip: await g.ui.say("Mariana", "Please stay with the group. We lose a few visitors every year.", "", g.auto)
+	if not _skip:
+		g.voice("mariana_stay_group")
+		await g.ui.say("Mariana", "Grab a coffee if you want. Just stay close, okay? People get lost in here.", "", g.auto)
 	# the dread: the light goes grey, a hum comes up, and they start to drink at the same moment
 	g.music("mus_explore", -10.0, 4.0)
 	g.create_tween().tween_property(g.env, "ambient_light_energy", 0.45, 6.0)
@@ -439,13 +470,15 @@ func intro() -> void:
 			ap.seek(0.6, true)                     # all in step now
 	look.v = Vector3(0.2, 1.5, -1.6)
 	g.create_tween().tween_method(func(v: Vector3): base.v = v, base.v, Vector3(0.25, 1.58, 1.3), 5.0)   # a slow push toward them
-	if not _skip: await g.ui.say("You", "(...They are all drinking at the same time.)", "whisper", g.auto)
+	if not _skip: await g.ui.say("You", "(None of them are talking.)", "whisper", g.auto)
 	await wait(1.6)
 	# they stop with the cups at their lips. Dead air. Then the cups fall.
 	for m in _intro_cast.slice(1):
 		ProtoLook.anim(m).speed_scale = 0.0
 	ProtoLook.anim(guide).speed_scale = 0.0
 	await g.hush(1.4)
+	g.voice("chorus_break_over", null, -3.0, true)
+	await wait(1.6)
 	for cup in cups:
 		var pos := cup.global_position
 		var holder := cup.get_parent()
@@ -482,7 +515,10 @@ func intro() -> void:
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("Possessed"), 1, true)
 	g.cris_say("cris_is_resting_i_do_his_reviews_now", _intro_cast[2], 4.0)
 	await wait(4.0)
-	if not _skip: await g.ui.say("Mariana", "Please. Stay. With the group.", "possessed", g.auto)
+	if not _skip:
+		g.voice("chorus_stay", null, -6.0)
+		g.voice("mariana_stay_slow", null, 0.0, true)
+		await g.ui.say("Mariana", "Stay with the group.", "possessed", g.auto)
 	# she is right there
 	await g.hush(0.9)
 	guide.global_position = _hand.global_position + (-_hand.global_basis.z) * 0.55 - Vector3(0, 1.5, 0)
@@ -561,9 +597,8 @@ func start_play() -> void:
 	g.enter("atrium", Vector3(0.6, 0, 1.6), PI)
 	g.player.play("queue_idle")
 	await g.ui.fade(0.0, 1.6)
-	await g.msg("The tour group is gone. Their coffee is on the floor, still warm.")
-	await g.msg("Someone wrote CLOSED over the open house sign. The main doors were behind you.")
-	g.hud.toast("[Tab] status    [E] interact    [1-0] items    [Shift] run")
+	await g.msg("Nobody is here. The cups are still on the floor.")
+	await g.msg("Somebody taped CLOSED over the OPEN HOUSE banner. The front doors are chained.")
 	g.playing = true
 	if g.auto:
 		await autoplay()
@@ -639,13 +674,22 @@ func door_transition() -> void:
 
 # ---------------- the lab scare ----------------
 
-func lab_scare() -> void:
+## approach: the player walked right up to JP at the fume hood (he asks you closer, then turns);
+## else the player took the H200 card from the bench and he is suddenly behind them.
+func lab_scare(approach := false) -> void:
 	if g.flags.has("scare_done"):
 		return
 	g.flags["scare_done"] = true
 	var lights: Array = g.world.find_children("*", "Light3D", true, false).filter(func(l): return l.get_meta("room", "") == "lab")
 	g.player.locked = true
-	await tree().create_timer(0.8).timeout
+	if approach:
+		g.busy = true
+		g.voice("jp_closer", g.stalker)
+		if g.subtitles:
+			g.hud.subtitle("JP", "Closer. I need to check your goggles.", 2.6)
+		await tree().create_timer(2.8).timeout
+	else:
+		await tree().create_timer(0.8).timeout
 	g.sfx("puzzle_lock_click", -4.0, 0.6)
 	for l: Light3D in lights:
 		l.visible = false
@@ -654,10 +698,15 @@ func lab_scare() -> void:
 	await g.hush(1.6)
 	var st: Node3D = g.stalker
 	var home := st.global_transform
-	var behind: Vector3 = g.player.global_position - g.player.global_basis.z * 0.75
-	st.global_position = Vector3(behind.x, 0, behind.z)
-	st.rotation.y = g.player.rotation.y
-	g.player.rotation.y += PI                      # the player turns round
+	if approach:
+		var front: Vector3 = g.player.global_position + g.player.global_basis.z * 0.6
+		st.global_position = Vector3(front.x, 0, front.z)
+		st.rotation.y = g.player.rotation.y + PI      # he has turned round, all at once
+	else:
+		var behind: Vector3 = g.player.global_position - g.player.global_basis.z * 0.75
+		st.global_position = Vector3(behind.x, 0, behind.z)
+		st.rotation.y = g.player.rotation.y
+		g.player.rotation.y += PI                      # the player turns round
 	var tw: NpcTwitch = ProtoLook.skeleton(st).get_node("Twitch")
 	tw.head_yaw_degrees = 0.0
 	g.room = "lab_scare"                           # stops the head tracking for a moment
@@ -670,11 +719,11 @@ func lab_scare() -> void:
 	for l: Light3D in lights:
 		l.visible = true
 	g.env.ambient_light_energy = 0.55
-	g.scare(1)
-	g.shake(0.6)
+	g.scare(1, 0.0, st)
 	g.set_filter_param("tracking", 0.8)
 	await tree().create_timer(0.5).timeout
 	g.set_filter_param("tracking", 0.0)
+	g.voice("jp_goggles", st, 2.0, true)
 	await g.ui.say("JP", "Goggles. On. Now.", "possessed", g.auto)
 	for l: Light3D in lights:
 		l.visible = false
@@ -687,7 +736,11 @@ func lab_scare() -> void:
 	var c: Camera3D = g.cam_for(g.player.global_position)
 	if c: c.make_current()
 	g.player.locked = false
-	await g.msg("He is back at the fume hood. As if he never moved.")
+	await g.msg("He is back at the fume hood, facing the wall.")
+	if approach:
+		await tree().process_frame
+		g.busy = false
+		g.player.locked = false
 
 
 # ---------------- ending ----------------
@@ -719,6 +772,7 @@ func ending() -> void:
 	g.create_tween().tween_property(tw, "head_yaw_degrees", 170.0, 0.9)
 	tw.strength = 0.8
 	await tree().create_timer(1.2).timeout
+	g.voice("mariana_you_left", null, 0.0, true)
 	await g.ui.say("Mariana", "You left the group.", "possessed", g.auto)
 	await g.hush(1.1)
 	guide.global_position = g.player.global_position + Vector3(0, 0, -0.55)
@@ -769,8 +823,8 @@ func lecture_intro() -> void:
 	g.hud.osd("play")
 	await g.ui.caption("SCI 1350  -  12:13 AM", 2.6)
 	await g.ui.fade(0.0, 1.2)
-	await g.msg("You wake up at the top of the big lecture hall. The door behind you is locked.")
-	await g.msg("It is too dark to see. [N] turns on the camcorder's night vision. The battery is low.")
+	await g.msg("You wake up in the back row of SCI 1350. The door behind you is locked.")
+	await g.msg("It is pitch dark. Press N for night vision. The battery is low.")
 	g.hud.toast("Find the podium.")
 	g.playing = true
 	g.busy = false
@@ -781,10 +835,12 @@ func lecture_intro() -> void:
 func update_audience() -> void:
 	if g.room != "lecture" or chasing:
 		return
+	# they notice you only when you are loud: running, or the camcorder's lamp on (horror-video research)
+	var loud: bool = g.nv or g.player.velocity.length() > 1.5
 	for m in audience:
 		var tw: NpcTwitch = ProtoLook.skeleton(m).get_node("Twitch")
 		var to: Vector3 = g.player.global_position - m.global_position
-		var near := to.length() < 7.5
+		var near := to.length() < 7.5 and loud
 		var ang := rad_to_deg(angle_difference(m.rotation.y, atan2(to.x, to.z))) if near else 0.0
 		tw.head_yaw_degrees = lerpf(tw.head_yaw_degrees, clampf(ang, -160.0, 160.0), 0.04)
 
@@ -860,7 +916,7 @@ func _chase() -> void:
 		else:
 			for m in audience:
 				if m.global_position.distance_to(g.player.global_position) < 1.0 and not g.player.locked:
-					g.scare(randi_range(1, 3), -2.0)
+					g.flinch()
 					g.player.damage(30)
 					var back: Vector3 = (m.global_position - g.player.global_position).normalized() * 2.5
 					m.global_position += Vector3(back.x, 0, back.z)

@@ -148,7 +148,8 @@ func label(text: String, pos: Vector3, rot_y: float, size := 64, color := Color(
 	l.font_size = size
 	l.pixel_size = 0.0035
 	l.modulate = color
-	l.outline_size = 0
+	l.outline_size = 8                    # a dark edge, so a sign reads on any wall
+	l.outline_modulate = Color(0, 0, 0, 0.8)
 	l.shaded = true
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	root.add_child(l)
@@ -237,17 +238,33 @@ func note(pos: Vector3, prompt: String, lines: Array, radius := 1.1, extra := {}
 
 
 ## A pickup: the low-poly item model lies at pos and glints, so it reads from a fixed camera.
+const GLINT := preload("res://prototype/shaders/glint.gdshader")
+
+
 func item(id: String, pos: Vector3, rot_y := 0.0, extra := {}) -> Dictionary:
 	var model := ProtoItemModels.make(id)
 	model.position = pos
 	model.rotation.y = rot_y
 	root.add_child(model)
 	var glint := OmniLight3D.new()
-	glint.light_color = Color(1.0, 0.95, 0.8)
-	glint.light_energy = 0.35
-	glint.omni_range = 0.7
+	glint.light_color = Color(1.0, 0.9, 0.6)
+	glint.light_energy = 0.5
+	glint.omni_range = 0.9
 	glint.position = Vector3(0, 0.25, 0)
 	model.add_child(glint)
+	# the shine: a star over the item, pulsing (research: pickups must read from every camera that frames them)
+	var star := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.34, 0.34)
+	star.mesh = q
+	var sm := ShaderMaterial.new()
+	sm.shader = GLINT
+	sm.set_shader_parameter("phase", float(interactables.size()) * 1.7)   # the items do not all pulse together
+	star.material_override = sm
+	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	star.position = Vector3(0, 0.12, 0)
+	star.name = "Glint"
+	model.add_child(star)
 	var d := {"kind": "item", "id": id, "room": room, "pos": Vector3(pos.x, 0, pos.z), "radius": 1.15, "prompt": "Pick up", "node": model}
 	d.merge(extra, true)
 	interactables.append(d)

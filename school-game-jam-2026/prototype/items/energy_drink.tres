@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "energy_drink"
 display_name = "Energy Drink"
-description = "A can of energy drink, usability-tested.\nYou run faster for 10 seconds. Your heart has opinions."
+description = "A warm can of energy drink.\nDrink: you run much faster for 10 seconds. Your heart pounds."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 2

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Real-window check of the display controls (not the test mode): on the title, F11 and Alt+Enter switch
-## full screen without starting a game; DISPLAY and SIZE work; in play, F11 does not advance an open message.
+## full screen without starting a game; SETTINGS > DISPLAY and WINDOW SIZE work; in play, F11 does not advance an open message.
 ## Run windowed: godot --path . --resolution 1280x720 -s res://prototype/tools/display_test.gd -- --from=title
 
 var fails := 0
@@ -23,7 +23,7 @@ func key(code: Key, alt := false) -> void:
 
 
 func settle() -> void:
-	await create_timer(1.6).timeout                 # macOS animates the switch to and from full screen
+	await create_timer(2.6).timeout                 # macOS animates the switch to and from full screen (slower on a second display)
 
 
 func _initialize() -> void:
@@ -46,9 +46,15 @@ func _initialize() -> void:
 	await key(KEY_ENTER, true)
 	await settle()
 	check(mode.call() == DisplayServer.WINDOW_MODE_WINDOWED, "Alt+Enter again: back to a window")
+	# the title menu's SETTINGS screen: the DISPLAY and WINDOW SIZE rows
 	var buttons: Array = g.seq._title_layer.find_children("*", "Button", true, false)
-	var display_b: Button = buttons.filter(func(b): return b.text.contains("DISPLAY"))[0]
-	var size_b: Button = buttons.filter(func(b): return b.text.contains("SIZE"))[0]
+	var settings_b: Button = buttons.filter(func(b): return b.text.contains("SETTINGS"))[0]
+	settings_b.pressed.emit()
+	await settle()
+	check(g.options != null, "SETTINGS opens from the title menu")
+	var rows: Array = g.options.find_children("*", "Button", true, false)
+	var display_b: Button = rows.filter(func(b): return b.text.contains("WINDOW") or b.text.contains("FULL SCREEN"))[0]
+	var size_b: Button = rows.filter(func(b): return b.text.contains(" x "))[0]
 	display_b.pressed.emit()
 	await settle()
 	check(mode.call() == DisplayServer.WINDOW_MODE_FULLSCREEN and display_b.text.contains("FULL SCREEN"), "DISPLAY switches to full screen and says so")
@@ -60,7 +66,10 @@ func _initialize() -> void:
 	await create_timer(0.6).timeout
 	var after := DisplayServer.window_get_size()
 	print("size ", before, " -> ", after, " (", size_b.text, ")")
-	check(after != before and size_b.text.contains("%dx%d" % [g.window_size.x, g.window_size.y]), "SIZE changes the window size")
+	check(after != before and size_b.text.contains("%d x %d" % [g.window_size.x, g.window_size.y]), "SIZE changes the window size")
+	g.options.close()
+	await settle()
+	check(g.options == null and not paused, "SETTINGS closes back to the title")
 	# in play: F11 with a message open toggles full screen and leaves the message open
 	g.seq._title_layer.queue_free()
 	g.playing = true

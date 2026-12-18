@@ -18,7 +18,9 @@ func _initialize() -> void:
 	g.enter("hall", ProtoRooms.HALL + Vector3(6.0, 0, 0), -PI / 2)
 	g.hud.osd("play")
 	g.hud.show_bar(10.0)
-	g.hud.toast("[Tab] status    [E] interact    [1-0] items")
+	g.hud.toast("You put the Cookie Tin down.")
+	g.hud.set_place("OFFICE HALLWAY\nLevel 3. Faculty offices. The lights hum.")
+	g.hud.set_hint("YOUR ITEMS", "Tab opens your items: use, examine or drop them.  Keys 1 to 0 use a slot at once.")
 	g.ui.say("", "The door is locked. Someone inside is laughing.", "", true)
 	for k in 40: await process_frame
 	print(tag, " window ", DisplayServer.window_get_size(), " canvas ", root.get_visible_rect().size, " view ", g.vp.size)
@@ -26,8 +28,18 @@ func _initialize() -> void:
 	g.status.toggle()
 	for k in 6: await process_frame
 	root.get_texture().get_image().save_png("%s/%s_status.png" % [out, tag])
+	g.status._menu_open = true
+	g.status.cursor = 2
+	g.status.refresh()
+	for k in 30: await process_frame
+	root.get_texture().get_image().save_png("%s/%s_status_menu.png" % [out, tag])
 	g.status.toggle()
 	g.puzzle.open()
 	for k in 6: await process_frame
 	root.get_texture().get_image().save_png("%s/%s_puzzle.png" % [out, tag])
+	g.puzzle.visible = false
+	var opt = g.open_options()
+	for k in 6: await process_frame
+	root.get_texture().get_image().save_png("%s/%s_settings.png" % [out, tag])
+	opt.close()
 	quit()

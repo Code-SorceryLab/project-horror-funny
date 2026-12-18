@@ -55,6 +55,16 @@ var flags := {}                    # events that happened: "got_<item>", "cris_s
 var filter_mode := "vhs"           # vhs, mono, clean
 var fullscreen := false
 var window_size := Vector2i(1280, 720)
+var vol := {"master": 0.9, "music": 0.8, "sfx": 0.9, "voice": 1.0}   # SETTINGS, 0..1 each
+var brightness := 0.5
+var subtitles := true
+var flashes := true                 # SETTINGS: off = no white or red flashes in the scares
+var controls := "modern"           # modern: move where you press, from the camera; tank: the classic controls
+var options: ProtoOptions          # the SETTINGS screen while it is open
+var _fake_t := 0.0                  # time to the next fake-out (dead air, then nothing)
+var tut_step := -1                  # the tutorial card on screen (-1: none yet, 99: done)
+var _tut_from := Vector3.ZERO
+var _tut_t := 0.0
 var _clock := 0.0
 var _current: Dictionary = {}
 var _amb: AudioStreamPlayer
@@ -101,6 +111,7 @@ func _ready() -> void:
 	add_child(puzzle)
 	_build_overlay()
 	apply_filter(filter_mode)
+	apply_options()
 	if testing:
 		return
 	var from := "logo"
@@ -231,6 +242,42 @@ func apply_filter(mode: String) -> void:
 	post.set_shader_parameter("mono", mode == "mono")
 
 
+## SETTINGS: from the title menu, or Esc in the game (the game pauses under it).
+func open_options() -> ProtoOptions:
+	if options:
+		return options
+	options = ProtoOptions.new()
+	options.game = self
+	var was_paused := get_tree().paused
+	get_tree().paused = true
+	add_child(options)
+	options.closed.connect(func():
+		options = null
+		get_tree().paused = was_paused)
+	return options
+
+
+func get_option(key: String) -> float:
+	return brightness if key == "brightness" else float(vol.get(key, 1.0))
+
+
+func set_option(key: String, v: float) -> void:
+	if key == "brightness":
+		brightness = v
+	else:
+		vol[key] = v
+	apply_options()
+
+
+func apply_options() -> void:
+	for pair in [["Master", "master"], ["Score", "music"], ["SFX", "sfx"], ["Voice", "voice"]]:
+		var i := AudioServer.get_bus_index(pair[0])
+		if i >= 0:
+			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(vol[pair[1]], 0.001)))
+	if post:
+		post.set_shader_parameter("darkness", 0.18 + (0.5 - brightness) * 0.7)   # 0.5 is the intended picture
+
+
 func clock() -> float:
 	return _clock
 
@@ -273,6 +320,7 @@ func set_nv(on: bool) -> void:
 	if on == nv:
 		return
 	nv = on
+	flags["used_nv"] = true
 	sfx("nv_on" if on else "nv_off", -8.0)
 	player.ir_light.visible = on
 	create_tween().tween_method(func(v): post.set_shader_parameter("nightvision", v), 0.0 if on else 1.0, 1.0 if on else 0.0, 0.35)
@@ -296,11 +344,14 @@ func _physics_process(delta: float) -> void:
 	if not playing:
 		return
 	var c := cam_for(player.global_position)
-	if c and c != vp.get_camera_3d():
+	var cur := vp.get_camera_3d()
+	if c and c != cur and not _cam_holds(cur, player.global_position):
 		c.make_current()                       # a hard cut, as in the fixed-camera games
 	_current = _closest()
 	hud.set_prompt(("[E]  " + _current.prompt) if not _current.is_empty() and not busy and not player.locked else "")
 	_update_stress(delta)
+	_update_tutorial(delta)
+	_update_fake_out(delta)
 	_update_stalker()
 	_scare_triggers()
 	seq.update_audience()
@@ -336,8 +387,82 @@ func _update_stalker() -> void:
 	tw.head_tilt_degrees = 18.0 if absf(ang) > 100.0 else 0.0
 
 
+## Fake-outs (horror-video research): the same dead air as before a scare, then nothing, or a far sound.
+## So silence itself becomes a threat, and the real scares cannot be timed.
+func _update_fake_out(delta: float) -> void:
+	if auto or busy or room not in ["atrium", "hall", "lab"] or enemy.state == ProtoEnemy.State.CHASE:
+		return
+	if _fake_t <= 0.0:
+		_fake_t = randf_range(45.0, 80.0)
+	_fake_t -= delta
+	if _fake_t <= 0.0:
+		_fake_out()
+
+
+func _fake_out() -> void:
+	await hush(randf_range(1.4, 2.4))
+	if randf() < 0.6:
+		var far := player.global_position + Vector3(randf_range(-6, 6), 1.2, randf_range(-6, 6))
+		sfx3d(["knock_02", "door_rattle", "neck_creak_02"].pick_random(), far, -6.0)
+	var i := AudioServer.get_bus_index("Music")
+	create_tween().tween_method(func(v): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), 0.0, 3.0)
+
+
+## The tutorial, in the safe first minutes: one card at a time, each gone once you have done it.
+const TUTORIAL := [
+	["MOVE", "Arrow keys or W A S D walk.  Hold Shift to run."],
+	["PICK UP", "Things you can take shine. Walk up to one and press E."],
+	["YOUR ITEMS", "Tab opens your items: use, examine or drop them.  Keys 1 to 0 use a slot at once."],
+	["NIGHT VISION", "N turns the camcorder's night vision on and off. It uses battery."],
+	["SETTINGS", "Esc opens SETTINGS: volume, brightness, controls.  Now find a way out."],
+]
+
+
+func _update_tutorial(delta: float) -> void:
+	if tut_step >= TUTORIAL.size() or auto or flags.has("tutorial_done"):
+		return
+	if tut_step < 0:
+		_tut_next(0)
+		return
+	_tut_t += delta
+	var done := false
+	match tut_step:
+		0: done = player.global_position.distance_to(_tut_from) > 2.5
+		1: done = flags.keys().any(func(f): return str(f).begins_with("got_"))
+		2: done = flags.has("opened_status")
+		3: done = flags.has("used_nv")
+		4: done = _tut_t > 7.0 or options != null
+	if done:
+		sfx("puzzle_snap_correct", -12.0, 1.3)
+		_tut_next(tut_step + 1)
+
+
+func _tut_next(k: int) -> void:
+	tut_step = k
+	_tut_t = 0.0
+	_tut_from = player.global_position
+	if k >= TUTORIAL.size():
+		flags["tutorial_done"] = true
+		hud.set_hint("")
+		return
+	var line: String = TUTORIAL[k][1]
+	if k == 0 and controls == "tank":
+		line = "Up / W walks forward.  Left and right turn.  Shift runs.  Back + Shift turns round."
+	hud.set_hint(TUTORIAL[k][0], line)
+
+
 func _scare_triggers() -> void:
 	var p := player.global_position
+	# the lab: JP at the fume hood, back to you. He warns you once; walk right up and he turns.
+	if room == "lab" and stalker and not flags.has("scare_done") and not busy and not player.locked:
+		var d := Vector2(p.x - stalker.global_position.x, p.z - stalker.global_position.z).length()
+		if d < 3.5 and not flags.has("jp_warned"):
+			flags["jp_warned"] = true
+			voice("jp_no_running", stalker, -4.0)
+			if subtitles:
+				hud.subtitle("JP", "No running in the lab.", 2.2)
+		if d < 1.25:
+			seq.lab_scare(true)
 	# the atrium: someone stands outside the chained glass doors; come close and he is gone
 	if room == "atrium" and p.z > 3.6 and sets.atrium.watcher.visible:
 		sets.atrium.watcher.visible = false
@@ -368,6 +493,7 @@ func _tv_scare() -> void:
 ## A one-shot that sounds from a place in the world (heard from the player).
 func sfx3d(sound: String, pos: Vector3, volume_db := 0.0) -> void:
 	var p := AudioStreamPlayer3D.new()
+	p.bus = "SFX"
 	p.stream = load(SFX + sound + ".wav")
 	p.volume_db = volume_db
 	p.unit_size = 3.0
@@ -382,7 +508,8 @@ func shake(seconds: float) -> void:
 
 
 func flash() -> void:
-	ui.flash(Color(0.75, 0.0, 0.0), 0.35)
+	if flashes:
+		ui.flash(Color(0.75, 0.0, 0.0), 0.35)
 
 
 func cam_for(pos: Vector3) -> Camera3D:
@@ -390,6 +517,15 @@ func cam_for(pos: Vector3) -> Camera3D:
 		if z.room == room and (z.box as AABB).has_point(pos + Vector3(0, 1.0, 0)):
 			return z.cam
 	return null
+
+
+## The current camera keeps the shot while the player is still in its zone (plus 0.4 m), so standing on
+## the line between two zones does not cut back and forth.
+func _cam_holds(cam: Camera3D, pos: Vector3) -> bool:
+	for z in kit.zones:
+		if z.cam == cam and z.room == room and (z.box as AABB).grow(0.4).has_point(pos + Vector3(0, 1.0, 0)):
+			return true
+	return false
 
 
 func _closest() -> Dictionary:
@@ -419,7 +555,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		seq._idle = 0.0
 	if auto or not playing:
 		return
-	if event.is_action_pressed("status"):
+	if event.is_action_pressed("ui_cancel") and not busy and not player.locked and not status.visible:
+		open_options()
+	elif event.is_action_pressed("status"):
 		status.toggle()
 	elif status.visible:
 		return
@@ -462,6 +600,8 @@ func interact() -> void:
 	if busy or player.locked or _current.is_empty():
 		return
 	var it := _current
+	if it.get("room", "") != room:          # a stale pick from before a teleport (the stairwell ending)
+		return
 	print("[proto] %.1fs f%d %s %s" % [_clock, Engine.get_process_frames(), it.kind, it.get("dest", it.get("id", it.get("prompt", "")))])
 	busy = true
 	player.locked = true
@@ -525,6 +665,7 @@ func _use_door(it: Dictionary) -> void:
 
 func enter(room_id: String, pos: Vector3, face: float) -> void:
 	room = room_id
+	_current = {}                           # the last room's door must not fire again in the new room
 	player.global_position = pos
 	player.rotation.y = face
 	player.velocity = Vector3.ZERO
@@ -544,7 +685,10 @@ func enter(room_id: String, pos: Vector3, face: float) -> void:
 		"hall": ambience("hz_combat_hallway" if enemy.state != ProtoEnemy.State.DORMANT else "hz_office_hallway", -13.0)
 		"lab": ambience("hz_chem_lab", -15.0)
 		"lecture": ambience("hz_lecture_hall", -14.0)
-	hud.set_place({"atrium": "SCI ATRIUM  L1", "hall": "OFFICE HALLWAY  L3", "lab": "SCI 3620  CHEM LAB", "lecture": "SCI 1350  LECTURE HALL"}.get(room_id, ""))
+	hud.set_place({"atrium": "SCIENCE ATRIUM\nGround floor. The front doors are chained.",
+		"hall": "OFFICE HALLWAY\nLevel 3. Faculty offices. The lights hum.",
+		"lab": "SCI 3620\nChemistry lab. Goggles at all times.",
+		"lecture": "SCI 1350\nLecture hall. 300 seats. All of them taken."}.get(room_id, ""))
 	if room_id == "atrium" and flags.has("got_lab_key") and not flags.has("tv_scare"):
 		_tv_scare()
 
@@ -563,6 +707,8 @@ func _pick_up(it: Dictionary) -> void:
 	(it.node as Node3D).visible = false
 	sfx("puzzle_pick_up", -6.0)
 	ProtoInventory.add(it.id)
+	if it.has("charges"):                 # a dropped item keeps what was left in it
+		ProtoInventory.slots[ProtoInventory.slot_of(it.id)].charges = it.charges
 	flags["got_" + it.id] = true
 	kit.interactables.erase(it)
 	await get_tree().create_timer(0.6).timeout
@@ -579,7 +725,8 @@ func _pick_up(it: Dictionary) -> void:
 				await msg("At the end of the hall, something turns around.")
 				enemy.wake()
 		"red_pen":
-			await msg("Open the status screen ([Tab]) to equip it.")
+			if not it.get("dropped", false):
+				await msg("Open the status screen ([Tab]) to equip it. Then [F] or left click stabs.")
 		"h200_access_card":
 			if it.get("scare", false):
 				await seq.lab_scare()
@@ -653,6 +800,9 @@ func use_slot(k: int) -> void:
 		sfx("wrong_buzz", -10.0)
 		hud.toast("Wait %.1f s." % left)
 		return
+	if _use_special(k, item):
+		status.refresh()
+		return
 	match item.kind:
 		ProtoItem.Kind.HEAL:
 			if player.hp >= 100 and player.stress < 5.0:
@@ -674,8 +824,90 @@ func use_slot(k: int) -> void:
 			ProtoInventory.consume(k, _clock, false)
 			hud.toast(item.use_text if ProtoInventory.equipped == item.id else "You put the red pen away.")
 		ProtoItem.Kind.KEY:
-			hud.toast("There is nothing to use the %s on here." % item.display_name)
+			var lock := _lock_for(item.id)
+			if lock.is_empty():
+				hud.toast("Nothing here takes the %s." % item.display_name)
+			else:
+				_current = lock
+				status.close_now()
+				interact()
 	status.refresh()
+
+
+## Items with their own use. Returns true when the item was handled here.
+func _use_special(k: int, item: ProtoItem) -> bool:
+	match item.id:
+		"cookie_tin":
+			# Cris cannot say no to a cookie: thrown at him in a chase, it stops him for 5 s
+			if enemy.state == ProtoEnemy.State.CHASE and enemy.global_position.distance_to(player.global_position) < 5.0:
+				enemy.distract(5.0)
+				sfx("puzzle_pick_up", -4.0, 0.7)
+				ProtoInventory.consume(k, _clock)
+				hud.toast("You throw a cookie. He stops. He eats it.")
+				return true
+		"laptop":
+			if battery >= 95.0:
+				hud.toast("The camcorder battery is full.")
+				return true
+			battery = minf(battery + 50.0, 100.0)
+			sfx("nv_on", -8.0, 0.8)
+			ProtoInventory.consume(k, _clock)
+			hud.toast("You charge the camcorder from the laptop. Battery %d%%. The laptop dies." % int(battery))
+			return true
+		"paper_draft":
+			status.close_now()
+			_read_draft()
+			return true
+		"usb_stick":
+			if room == "lecture":
+				hud.toast("Plug it in at the podium, down at the front.")
+			else:
+				hud.toast("A lecture hall podium would take this.")
+			return true
+	return false
+
+
+func _read_draft() -> void:
+	busy = true
+	player.locked = true
+	await msg("Cris's notes in the margin, in red pen:")
+	await msg("KEEP a line that is short, plain and true.")
+	await msg("REPHRASE a line that says the right thing badly: passive voice, fancy words.")
+	await msg("REMOVE a line that says nothing: filler, repeats, empty results.")
+	await get_tree().process_frame
+	busy = false
+	player.locked = false
+
+
+## The door or reader near the player that needs this key item, if any.
+func _lock_for(id: String) -> Dictionary:
+	for it in kit.interactables:
+		if it.room == room and it.get("needs", "") == id and \
+				Vector2(player.global_position.x - it.pos.x, player.global_position.z - it.pos.z).length() < 1.8:
+			return it
+	return {}
+
+
+## DROP on the status screen: the item goes on the floor at your feet, and can be picked up again.
+func drop_item(k: int) -> void:
+	var s: Dictionary = ProtoInventory.slots[k]
+	if s.is_empty():
+		return
+	var item: ProtoItem = s.item
+	if item.kind == ProtoItem.Kind.KEY:
+		sfx("wrong_buzz", -10.0)
+		hud.toast("You might need the %s. You keep it." % item.display_name)   # key items: the run must stay winnable
+		return
+	ProtoInventory.remove(item.id)
+	var pos := player.global_position + player.global_basis.z * 0.45
+	_place_dropped(item.id, s.charges, room, Vector3(pos.x, player.global_position.y + 0.02, pos.z))
+	sfx("step_tile_01", -6.0, 0.7)
+	hud.toast("You put the %s down." % item.display_name)
+
+
+func _place_dropped(id: String, charges: int, in_room: String, pos: Vector3) -> Dictionary:
+	kit.room = in_room
+	return kit.item(id, pos, randf() * TAU, {"charges": charges, "dropped": true})
 
 
 func msg(text: String) -> void:
@@ -709,7 +941,9 @@ func _on_died() -> void:
 
 func save_game() -> void:
 	var data := {"room": room, "pos": [player.global_position.x, player.global_position.z], "rot": player.rotation.y,
-		"hp": player.hp, "stress": player.stress, "inv": ProtoInventory.to_save(), "flags": flags.keys(), "clock": _clock, "trust_cris": trust_cris}
+		"hp": player.hp, "stress": player.stress, "inv": ProtoInventory.to_save(), "flags": flags.keys(), "clock": _clock, "trust_cris": trust_cris,
+		"dropped": kit.interactables.filter(func(d): return d.get("dropped", false)).map(func(d): return {"id": d.id, "charges": d.charges, "room": d.room,
+			"pos": [(d.node as Node3D).global_position.x, (d.node as Node3D).global_position.y, (d.node as Node3D).global_position.z]})}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 
@@ -733,9 +967,11 @@ func load_game() -> bool:
 	_clock = float(data.get("clock", 0.0))
 	# remove what was already taken, and replay what already happened
 	for it in kit.interactables.duplicate():
-		if it.kind == "item" and flags.has("got_" + it.id):
+		if it.kind == "item" and (flags.has("got_" + it.id) or it.get("dropped", false)):
 			(it.node as Node3D).visible = false
 			kit.interactables.erase(it)
+	for d in data.get("dropped", []):                  # what was put down lies where it was left
+		_place_dropped(d.id, int(d.charges), d.room, Vector3(d.pos[0], d.pos[1], d.pos[2]))
 	puzzle.solved = flags.has("puzzle_solved")
 	trust_cris = int(data.get("trust_cris", 50))
 	if flags.has("cris_stunned"):
@@ -754,7 +990,12 @@ func _load_settings() -> void:
 		filter_mode = cf.get_value("video", "filter", "vhs")
 		fullscreen = cf.get_value("video", "fullscreen", false)
 		window_size = cf.get_value("video", "window_size", Vector2i(1280, 720))
-		AudioServer.set_bus_volume_db(0, cf.get_value("audio", "master_db", 0.0))
+		for k in vol:
+			vol[k] = float(cf.get_value("audio", k, vol[k]))
+		brightness = float(cf.get_value("video", "brightness", brightness))
+		subtitles = bool(cf.get_value("game", "subtitles", subtitles))
+		flashes = bool(cf.get_value("game", "flashes", flashes))
+		controls = str(cf.get_value("game", "controls", controls))
 		# recordings (--auto) and tests keep the size given on the command line
 		if not auto and not testing and not ("--test" in OS.get_cmdline_user_args()):
 			if fullscreen:
@@ -768,7 +1009,12 @@ func save_settings() -> void:
 	cf.set_value("video", "filter", filter_mode)
 	cf.set_value("video", "fullscreen", fullscreen)
 	cf.set_value("video", "window_size", window_size)
-	cf.set_value("audio", "master_db", AudioServer.get_bus_volume_db(0))
+	for k in vol:
+		cf.set_value("audio", k, vol[k])
+	cf.set_value("video", "brightness", brightness)
+	cf.set_value("game", "subtitles", subtitles)
+	cf.set_value("game", "flashes", flashes)
+	cf.set_value("game", "controls", controls)
 	cf.save(SETTINGS_PATH)
 
 
@@ -776,6 +1022,8 @@ func save_settings() -> void:
 
 func sfx(sound: String, volume_db := 0.0, pitch := 1.0, dir := SFX) -> void:
 	var p := AudioStreamPlayer.new()
+	p.bus = "SFX"
+	p.process_mode = Node.PROCESS_MODE_ALWAYS     # menu sounds play while the game is paused under SETTINGS
 	p.stream = load(dir + sound + ".wav")
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
@@ -807,11 +1055,12 @@ func _buses() -> void:
 	var lim := AudioEffectHardLimiter.new()          # loud scares, but no clipping when stingers, score and effects add up
 	lim.ceiling_db = -1.0
 	AudioServer.add_bus_effect(0, lim)
-	for name in ["Music", "Possessed"]:
+	# the 4 SETTINGS volumes are Master, Score, SFX and Voice; scares duck "Music" (inside Score) on their own
+	for pair in [["Score", "Master"], ["SFX", "Master"], ["Voice", "Master"], ["Music", "Score"], ["Possessed", "Voice"]]:
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, name)
-		AudioServer.set_bus_send(i, "Master")
+		AudioServer.set_bus_name(i, pair[0])
+		AudioServer.set_bus_send(i, pair[1])
 	var pi := AudioServer.get_bus_index("Possessed")
 	var ps := AudioEffectPitchShift.new()
 	ps.pitch_scale = 0.9                             # the possessed lines are already lowered in their files
@@ -841,6 +1090,7 @@ func music(cue: String, volume_db := -6.0, fade := 1.5) -> void:
 	if cue == "":
 		return
 	var p := AudioStreamPlayer.new()
+	p.process_mode = Node.PROCESS_MODE_ALWAYS          # keeps playing under SETTINGS, so the MUSIC slider can be heard
 	p.stream = load(MUSIC + cue + ".mp3")
 	p.bus = "Music"
 	p.volume_db = -40.0
@@ -860,24 +1110,62 @@ func hush(seconds := 0.8) -> void:
 
 ## The jump-scare hit: a harsh stinger at full level, a red and white strobe, a hard shake, a torn and crushed picture.
 ## Then the score comes back. kind 1-3 picks the stinger.
-func scare(kind := 1, volume_db := 0.0) -> void:
+func scare(kind := 1, volume_db := 0.0, face: Node3D = null) -> void:
+	# Puppet Combo rules (NPC-tools/review/puppet_combo_deep_dive.md): call hush() first for the dead air,
+	# then CUT to the face (fov 32, 0.42 m) and hold it 0.7 s; one hit sound; shake 0.3 s or less;
+	# no strobe over a face, and at most 6 frames of flash without one.
 	print("[proto] scare f%d" % Engine.get_process_frames())
 	sfx("sting_scare_%02d" % clampi(kind, 1, 3), volume_db, randf_range(0.95, 1.05), MUSIC)
-	sfx("sting_tape_tear", volume_db - 8.0, 1.0, MUSIC)
-	shake(0.9)
+	sfx("sting_tape_tear", volume_db - 12.0, 1.0, MUSIC)
 	player.stress = minf(player.stress + 25.0, 100.0)
-	post.set_shader_parameter("tracking", 1.0)
-	post.set_shader_parameter("bleed", 7.0)
-	post.set_shader_parameter("color_levels", 5.0)
-	for k in 4:
-		ui.flash(Color(1, 1, 1) if k % 2 == 0 else Color(0.85, 0.0, 0.0), 0.08)
-		post.set_shader_parameter("fade_to_noise", 0.55 if k == 1 else 0.0)
-		await get_tree().create_timer(0.07).timeout
-	await get_tree().create_timer(0.5).timeout
+	var back := vp.get_camera_3d()
+	var close: Camera3D = null
+	if face and is_instance_valid(face):
+		close = Camera3D.new()
+		close.fov = 32.0
+		world.add_child(close)
+		var head := _head_of(face)
+		var eye := head + face.global_basis.z * 0.42 + Vector3(0, 0.02, 0)
+		close.global_transform = Transform3D(Basis.looking_at(head - eye, Vector3.UP), eye)
+		close.make_current()
+		post.set_shader_parameter("color_levels", 8.0)
+		post.set_shader_parameter("bleed", 4.0)
+	else:
+		post.set_shader_parameter("tracking", 1.0)
+		post.set_shader_parameter("bleed", 7.0)
+		post.set_shader_parameter("color_levels", 5.0)
+		if flashes:
+			ui.flash(Color(1, 1, 1), 0.05)
+			get_tree().create_timer(0.05).timeout.connect(func(): ui.flash(Color(0.85, 0.0, 0.0), 0.05))
+	shake(0.3)
+	await get_tree().create_timer(0.7).timeout
+	if close:
+		close.queue_free()
+		if is_instance_valid(back) and back.is_inside_tree():
+			back.make_current()
 	post.set_shader_parameter("tracking", 0.0)
 	apply_filter(filter_mode)
 	var i := AudioServer.get_bus_index("Music")
 	create_tween().tween_method(func(v): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), 0.0, 2.5)
+
+
+## A small hit for the chase (a grab, a scratch): no cut, no stinger, so the big scares keep their weight.
+func flinch() -> void:
+	sfx("hit_%02d" % (randi() % 3 + 1), -2.0, randf_range(0.8, 0.95))
+	if flashes:
+		ui.flash(Color(0.7, 0.0, 0.0), 0.06)
+	shake(0.15)
+	player.stress = minf(player.stress + 10.0, 100.0)
+
+
+## The head of a character (its Head bone), for close-ups.
+func _head_of(m: Node3D) -> Vector3:
+	var sk := ProtoLook.skeleton(m)
+	if sk:
+		var hi := sk.find_bone("Head")
+		if hi >= 0:
+			return (sk.global_transform * sk.get_bone_global_pose(hi)).origin + Vector3(0, 0.06, 0)
+	return m.global_position + Vector3(0, 1.58, 0)
 
 
 ## One of Cris's recorded lines, through the possessed voice. From his body when `from` is given (3D), else in your head.
@@ -899,7 +1187,8 @@ func cris_say(line: String, from: Node3D = null, volume_db := 2.0) -> void:
 		_voice.stream = load(path)
 		_voice.volume_db = volume_db
 		_voice.play()
-	hud.subtitle("CRIS", CRIS_LINES.get(line, ""))
+	if subtitles:
+		hud.subtitle("CRIS", CRIS_LINES.get(line, ""))
 	# the score drops 8 dB under his line, so the words come through (checked with speech recognition)
 	var mi := AudioServer.get_bus_index("Music")
 	if AudioServer.get_bus_volume_db(mi) > -7.0:
@@ -908,6 +1197,31 @@ func cris_say(line: String, from: Node3D = null, volume_db := 2.0) -> void:
 		t.tween_method(func(v): AudioServer.set_bus_volume_db(mi, v), 0.0, -8.0, 0.15)
 		t.tween_interval(len + 0.2)
 		t.tween_method(func(v): AudioServer.set_bus_volume_db(mi, v), -8.0, 0.0, 0.6)
+
+
+## A voiced line of another character (assets/sounds/voice/<line>.wav), from a body in 3D or flat.
+## possessed: through the Possessed bus. A missing file is skipped, so text-only lines still work.
+func voice(line: String, from: Node3D = null, volume_db := 0.0, possessed := false) -> void:
+	var path := "res://assets/sounds/voice/" + line + ".wav"
+	if not ResourceLoader.exists(path):
+		return
+	var p: Node
+	if from:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.unit_size = 4.0
+		p3.volume_db = volume_db + 4.0
+		from.add_child(p3)
+		p3.position.y = 1.6
+		p = p3
+	else:
+		var p2 := AudioStreamPlayer.new()
+		p2.volume_db = volume_db
+		add_child(p2)
+		p = p2
+	p.set("stream", load(path))
+	p.set("bus", "Possessed" if possessed else "Voice")
+	p.connect("finished", p.queue_free)
+	p.call("play")
 
 
 func stop_ambience(fade := 1.0) -> void:

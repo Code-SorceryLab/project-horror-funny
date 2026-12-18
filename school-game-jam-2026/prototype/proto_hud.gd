@@ -10,9 +10,12 @@ const SLOT := preload("res://assets/ui/ui_slot_128.png")
 var game: Node
 var _prompt: Label
 var _place: Label
+var _place_box: PanelContainer
 var _toast: Label
 var _sub: Label
 var _sub_tween: Tween
+var _hint_box: PanelContainer
+var _hint: Label
 var _bar: HBoxContainer
 var _bar_hold := 0.0
 var _pickup: TextureRect
@@ -32,15 +35,32 @@ func _ready() -> void:
 	_prompt.offset_left = -500; _prompt.offset_top = -150; _prompt.offset_right = 500; _prompt.offset_bottom = -110
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_prompt)
-	_place = _label(36, Color(0.86, 0.72, 0.42, 0.0))
-	_place.position = Vector2(90, 130)
-	add_child(_place)
-	_toast = _label(30, Color(0.9, 0.88, 0.84, 0.0))
+	# the room card: a dark band with an amber edge, so the name reads on any wall
+	_place_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.72)
+	sb.border_color = Color(0.86, 0.72, 0.42)
+	sb.border_width_left = 5
+	sb.content_margin_left = 22; sb.content_margin_right = 28; sb.content_margin_top = 10; sb.content_margin_bottom = 12
+	_place_box.add_theme_stylebox_override("panel", sb)
+	_place_box.position = Vector2(70, 120)
+	_place_box.modulate.a = 0.0
+	_place_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_place_box)
+	_place = _label(34, Color(0.95, 0.85, 0.6))
+	_place.add_theme_constant_override("line_spacing", 4)
+	_place_box.add_child(_place)
+	# font colours stay opaque: the labels fade by modulate, or only their black shadow would show
+	_toast = _label(30, Color(0.95, 0.93, 0.88))
+	_toast.modulate.a = 0.0
 	_toast.anchor_left = 0.5; _toast.anchor_top = 0.0; _toast.anchor_right = 0.5; _toast.anchor_bottom = 0.0
-	_toast.offset_left = -700; _toast.offset_top = 150; _toast.offset_right = 700; _toast.offset_bottom = 190
+	_toast.offset_left = -700; _toast.offset_top = 330; _toast.offset_right = 700; _toast.offset_bottom = 370   # below the room card
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	add_child(_toast)
-	_sub = _label(40, Color(0.95, 0.93, 0.9, 0.0))          # voiced lines, at the bottom like film subtitles
+	_sub = _label(40, Color(0.97, 0.95, 0.9))          # voiced lines, at the bottom like film subtitles
+	_sub.modulate.a = 0.0
 	_sub.anchor_left = 0.5; _sub.anchor_top = 1.0; _sub.anchor_right = 0.5; _sub.anchor_bottom = 1.0
 	_sub.offset_left = -800; _sub.offset_top = -250; _sub.offset_right = 800; _sub.offset_bottom = -190
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -83,6 +103,23 @@ func _ready() -> void:
 	_pickup.offset_left = -150; _pickup.offset_top = -240; _pickup.offset_right = 150; _pickup.offset_bottom = 60
 	_pickup.visible = false
 	add_child(_pickup)
+	# the tutorial card, top right: one thing to try at a time
+	_hint_box = PanelContainer.new()
+	var hs := StyleBoxFlat.new()
+	hs.bg_color = Color(0, 0, 0, 0.78)
+	hs.border_color = Color(0.4, 0.85, 0.5)
+	hs.border_width_left = 5
+	hs.content_margin_left = 20; hs.content_margin_right = 24; hs.content_margin_top = 12; hs.content_margin_bottom = 14
+	_hint_box.add_theme_stylebox_override("panel", hs)
+	_hint_box.anchor_left = 1.0; _hint_box.anchor_right = 1.0
+	_hint_box.offset_left = -660; _hint_box.offset_right = -60; _hint_box.offset_top = 110
+	_hint_box.modulate.a = 0.0
+	_hint_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hint_box)
+	_hint = _label(28, Color(0.95, 0.95, 0.92))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(556, 0)
+	_hint_box.add_child(_hint)
 	_build_osd()
 	ProtoInventory.changed.connect(_refresh_bar)
 	ProtoInventory.used.connect(func(_k): show_bar())
@@ -110,11 +147,13 @@ func set_prompt(text: String) -> void:
 
 ## The place name fades in at the top left on entering a room, then out.
 func set_place(text: String) -> void:
+	if text == "":
+		return
 	_place.text = text
 	var t := create_tween()
-	t.tween_property(_place, "modulate:a", 1.0, 0.6)
-	t.tween_interval(2.5)
-	t.tween_property(_place, "modulate:a", 0.0, 1.0)
+	t.tween_property(_place_box, "modulate:a", 1.0, 0.4)
+	t.tween_interval(3.0)
+	t.tween_property(_place_box, "modulate:a", 0.0, 1.0)
 
 
 func subtitle(who: String, text: String, seconds := 3.2) -> void:
@@ -126,6 +165,16 @@ func subtitle(who: String, text: String, seconds := 3.2) -> void:
 	_sub_tween = create_tween()
 	_sub_tween.tween_interval(seconds)
 	_sub_tween.tween_property(_sub, "modulate:a", 0.0, 0.6)
+
+
+## The tutorial card: a title (green) and one line of what to do. "" hides it.
+func set_hint(title: String, text := "") -> void:
+	if title == "":
+		create_tween().tween_property(_hint_box, "modulate:a", 0.0, 0.4)
+		return
+	_hint.text = "%s\n%s" % [title, text]
+	_hint_box.modulate.a = 0.0
+	create_tween().tween_property(_hint_box, "modulate:a", 1.0, 0.4)
 
 
 func toast(text: String) -> void:

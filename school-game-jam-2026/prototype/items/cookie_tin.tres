@@ -8,7 +8,7 @@
 script = ExtResource("1_s")
 id = "cookie_tin"
 display_name = "Cookie Tin"
-description = "A red tin of cookies. The lid says: 'You earned it.'\nThree cookies left. Each one restores a little health."
+description = "A red tin. The lid says: \"You earned it.\" 3 cookies.\nEat one: +15 health. Throw one at Cris when he is close: he stops to eat it."
 icon = ExtResource("2_i")
 icon_small = ExtResource("3_i")
 kind = 1

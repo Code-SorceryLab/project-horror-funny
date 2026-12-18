@@ -23,6 +23,7 @@ static func build_all(k: ProtoKit) -> Dictionary:
 	out.atrium = atrium(k)
 	out.hall = hall(k)
 	out.lab = lab(k)
+	dread(k)
 	out.stairs = stairs(k)
 	out.lecture = lecture(k)
 	out.logo = logo_set(k)
@@ -86,9 +87,9 @@ static func atrium(k: ProtoKit) -> Dictionary:
 		{"needs": "lab_key", "locked_text": ["Locked. SCI 3620, CHEMISTRY LAB.", "A sticker on the door: KEY IS WITH C. POLITOWSKI (OFFICE 3030)."],
 		 "unlock_text": "You use the Lab Key. The lock turns."})
 	k.box(c + Vector3(6.0, 1.13, -6.97), Vector3(1.2, 2.3, 0.06), k.mat("", Color(0.55, 0.1, 0.08)), false)    # red stair door
-	k.label("STAIRS", c + Vector3(6.0, 2.45, -6.9), 0.0, 44)
+	k.label("STAIRS", c + Vector3(6.0, 2.45, -6.9), 0.0, 44).shaded = false
 	k.box(c + Vector3(6.85, 1.2, -6.93), Vector3(0.12, 0.18, 0.04), k.mat("", Color(0.1, 0.1, 0.12), 1.0, Color(1, 0.1, 0.05), 2.0), false)  # card reader
-	k.label("EXIT", c + Vector3(6.0, 2.75, -6.9), 0.0, 60, Color(0.3, 1.0, 0.45))
+	k.label("EXIT", c + Vector3(6.0, 2.75, -6.9), 0.0, 60, Color(0.3, 1.0, 0.45)).shaded = false
 	k.light(c + Vector3(6.0, 2.6, -6.4), Color(0.3, 1.0, 0.45), 0.4, 2.5)
 	k.door_link(c + Vector3(6.0, 0, -6.3), "", Vector3.ZERO, 0.0,
 		{"needs": "h200_access_card", "end": true, "prompt": "Use the card reader",
@@ -142,9 +143,9 @@ static func atrium(k: ProtoKit) -> Dictionary:
 	var tv_text := k.label("STAY WITH\nTHE GROUP", c + Vector3(-8.84, 2.4, 3.0), PI / 2, 70, Color(0.4, 1.0, 0.5))
 	tv_text.shaded = false
 	tv_text.visible = false
-	k.note(c + Vector3(-8.2, 0, 3.0), "Look at the TV", ["The TV shows the open-house schedule.", "4:30 PM  Atrium tour.  5:00 PM  Labs.  5:30 PM  ...", "The rest of the screen is static."])
+	k.note(c + Vector3(-8.2, 0, 3.0), "Look at the TV", ["The open-house schedule. 4:30 tour. 5:00 labs. 5:30 coffee with the faculty.", "Under it, one more line keeps typing itself: STAY WITH THE GROUP."])
 	var slime := k.floor_decal(c + Vector3(-7.4, 0, -1.4), Vector2(1.6, 1.6), "slime", 0.4)
-	k.note(c + Vector3(-7.2, 0, -1.6), "Look at the floor", ["Something green and wet. It glows a little.", "It leads to the offices."], 0.9)
+	k.note(c + Vector3(-7.2, 0, -1.6), "Look at the floor", ["Green slime, still wet. It is warm.", "It goes toward the offices, in two lines. Like heels, dragged."], 0.9)
 	# moonlight through the skylights falls in pale patches on the floor (as in the team's backgrounds)
 	for p in [Vector3(-4.5, 0, -2.5), Vector3(-1.5, 0, 0.5), Vector3(1.5, 0, -3.0), Vector3(4.5, 0, 1.0), Vector3(-1.5, 0, 4.2), Vector3(3.0, 0, 4.8)]:
 		k.glow_patch(c + p, Vector2(1.3, 2.4), TEAL, 0.28)
@@ -180,12 +181,12 @@ static func hall(k: ProtoKit) -> Dictionary:
 	for p in [[Vector3(-8.0, 1.55, -1.22), "poster_a"], [Vector3(-2.5, 1.55, -1.22), "poster_b"], [Vector3(4.0, 1.55, -1.22), "poster_c"]]:
 		k.decal(c + p[0], Vector2(0.48, 0.64), p[1])
 	k.box(c + Vector3(1.0, 1.5, -1.21), Vector3(1.6, 0.9, 0.03), k.mat("", Color(0.55, 0.4, 0.25)), false)
-	k.label("PAPER SEASON\nNO TIME", c + Vector3(1.0, 1.55, -1.18), 0.0, 40, Color(0.12, 0.08, 0.05))
+	k.label("PAPER SEASON\nNO TIME", c + Vector3(1.0, 1.55, -1.18), 0.0, 40, Color(0.95, 0.92, 0.82))
 	# office doors (south side) with name plates
-	var offices := [[8.0, "3020  K. PU", ["Locked. Someone inside is laughing.", "It does not stop. It does not breathe."]],
+	var offices := [[8.0, "3020  K. PU", ["Locked. Someone in there is laughing.", "He has been laughing since you got here."]],
 		[3.0, "3030  C. POLITOWSKI", ["Locked. A sticky note: 'Back in 5 min. Do not submit without me.'", "The note is dated three weeks ago."]],
-		[-2.0, "3040  A. NESHATI", ["A sign: USABILITY TEST IN PROGRESS.", "PLEASE DO NOT TEST THE DOOR."]],
-		[-7.0, "3050  DATA MINING", ["Locked. The door is warm and it hums.", "Something in there is training."]]]
+		[-2.0, "3040  A. NESHATI", ["A sign: USABILITY STUDY IN PROGRESS. DO NOT KNOCK.", "Inside, a calm voice is counting down from 100. It is at 12."]],
+		[-7.0, "3050  DATA MINING", ["Locked. The door is warm.", "The fans in there are at full speed. Nobody is logged in."]]]
 	for o in offices:
 		k.door(c + Vector3(o[0], 0, 1.27), PI, o[1])
 		if o[0] == 3.0:
@@ -268,14 +269,15 @@ static func lab(k: ProtoKit) -> Dictionary:
 	k.decal(c + Vector3(0.5, 1.9, 4.44), Vector2(2.4, 1.2), "periodic", PI)
 	k.cylinder(c + Vector3(-5.85, 0.35, -1.5), 0.09, 0.5, k.mat("", Color(0.8, 0.1, 0.08)), false, 8)
 	k.box(c + Vector3(-5.92, 1.3, 0.2), Vector3(0.12, 0.4, 0.5), k.mat("", Color(0.9, 0.85, 0.15)), false)
-	k.label("EYEWASH", c + Vector3(-5.85, 1.62, 0.2), PI / 2, 22, Color(0.1, 0.1, 0.1))
-	k.note(c + Vector3(-5.3, 0, 0.2), "Read the sign", ["EYEWASH STATION.", "Below it, in marker: 'not for alien goo (we tried)'"], 0.8)
+	k.box(c + Vector3(-5.9, 1.64, 0.2), Vector3(0.04, 0.16, 0.5), k.mat("", Color(0.05, 0.5, 0.22)), false)
+	k.label("EYEWASH", c + Vector3(-5.86, 1.64, 0.2), PI / 2, 30, Color(0.97, 0.97, 0.95))
+	k.note(c + Vector3(-5.3, 0, 0.2), "Read the sign", ["EYEWASH STATION.", "The basin is full of green slime. The tap is still running."], 0.8)
 	for z in [-2.0, 1.5]:
 		var duct := k.cylinder(c + Vector3(0, 2.85, z), 0.22, 12.0, k.mat("metal", Color(0.8, 0.8, 0.82), 1.0), false, 8)
 		duct.rotation.z = PI / 2
 	k.door(c + Vector3(-5.97, 0, -1.0), PI / 2, "ATRIUM")
 	k.door_link(c + Vector3(-5.3, 0, -1.0), "atrium", ATRIUM + Vector3(8.0, 0, -1.0), -PI / 2)
-	k.label("EXIT", c + Vector3(-5.92, 2.5, -1.0), PI / 2, 50, Color(0.3, 1.0, 0.45))
+	k.label("EXIT", c + Vector3(-5.92, 2.5, -1.0), PI / 2, 50, Color(0.3, 1.0, 0.45)).shaded = false
 	k.strip_light(c + Vector3(-2.0, 3.17, 0.4), 0.0, FLUORO, 0.5, 5.0, true)
 	k.strip_light(c + Vector3(2.0, 3.17, 0.4), 0.0, FLUORO, 0.4, 5.0, false, true)
 	k.light(c + Vector3(-5.3, 2.4, -1.0), Color(1.0, 0.2, 0.1), 0.35, 3.0)
@@ -283,6 +285,74 @@ static func lab(k: ProtoKit) -> Dictionary:
 	k.cam(c + Vector3(-5.6, 3.0, 4.1), c + Vector3(0.5, 0.5, -1.5), c + Vector3(-3.0, 1, 0), Vector3(6.0, 2, 9.0))
 	k.cam(c + Vector3(5.6, 3.0, 4.1), c + Vector3(-0.5, 0.5, -1.5), c + Vector3(3.0, 1, 0), Vector3(6.0, 2, 9.0))
 	return {"stalker_spot": c + Vector3(1.4, 0, -3.45)}
+
+
+# ---------------- dread: horror set dressing ----------------
+
+## Each piece has its own light, so it reads from the fixed cameras in the dark rooms.
+static func dread(k: ProtoKit) -> void:
+	var red_paint := k.mat("", Color(0.55, 0.02, 0.02))
+	# atrium: STAY WITH THE GROUP across the wood wall, in red paint that ran
+	k.room = "atrium"
+	var a := ATRIUM
+	var w := k.label("STAY WITH\nTHE GROUP", a + Vector3(0.2, 2.7, -6.765), 0.0, 170, Color(0.62, 0.03, 0.02))
+	w.rotation.z = -0.04
+	w.shaded = false                     # wet paint catches what little light there is: it must read in the dark
+	for r in [[-1.7, 0.7], [-0.5, 1.0], [0.6, 0.55], [1.5, 0.9], [2.1, 0.6]]:
+		k.box(a + Vector3(r[0], 2.25 - r[1] * 0.5, -6.772), Vector3(0.035, r[1], 0.01), red_paint, false)
+	k.spot(a + Vector3(0.2, 0.25, -5.2), a + Vector3(0.2, 2.6, -6.8), Color(1.0, 0.3, 0.22), 1.6, 7.0, 38.0)
+	# a body under a sheet by the stairs, feet out, in a pool; one cold light that will not stay on
+	var sheet := k.mat("", Color(0.8, 0.8, 0.76))
+	var yaw := 0.35
+	var along := Vector3(-cos(yaw), 0, sin(yaw))
+	var bp := a + Vector3(4.0, 0.2, -5.3)
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.24
+	cap.height = 1.7
+	body.mesh = cap
+	body.material_override = sheet
+	body.position = bp
+	body.rotation = Vector3(0, yaw, PI / 2)
+	k.root.add_child(body)
+	var head := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.17
+	sph.height = 0.3
+	head.mesh = sph
+	head.material_override = sheet
+	head.position = bp + along * 0.92 + Vector3(0, 0.02, 0)
+	k.root.add_child(head)
+	for s in [-1, 1]:
+		var side: Vector3 = Vector3(along.z, 0, -along.x) * 0.1 * s
+		k.box(bp - along * 0.95 + side + Vector3(0, -0.06, 0), Vector3(0.12, 0.14, 0.26), k.mat("", Color(0.08, 0.08, 0.09)), false, yaw)
+	k.floor_decal(a + Vector3(4.0, 0, -5.2), Vector2(1.9, 1.9), "blood", 0.4)
+	k.light(a + Vector3(4.0, 2.3, -5.0), Color(0.75, 0.85, 1.0), 1.0, 3.5, true)
+	# the faculty's cups, where they dropped them, and what spilled
+	for i in 8:
+		var cup := ProtoItemModels.make("coffee_cup")
+		var cp := a + Vector3(-2.5 + i * 0.62, 0.045, -0.55 + float((i * 7) % 5) * 0.12)
+		cup.position = cp
+		cup.rotation = Vector3(PI / 2, i * 0.9, 0)
+		k.root.add_child(cup)
+		k.floor_decal(cp + Vector3(0.14, 0, 0.05), Vector2(0.42, 0.42), "blood", i * 1.3)
+	k.light(a + Vector3(-0.3, 2.6, -0.6), Color(1.0, 0.85, 0.6), 0.7, 4.0, true)
+	# hall: handprints along the wall toward Cris's office, and on his door
+	k.room = "hall"
+	var h := HALL
+	for i in 7:
+		k.decal(h + Vector3(10.0 - i * 1.1, 1.05 + float(i % 2) * 0.3, -1.212), Vector2(0.34, 0.34), "hand", 0.0)
+	k.decal(h + Vector3(3.2, 1.35, 1.16), Vector2(0.3, 0.3), "hand", PI)
+	k.decal(h + Vector3(2.8, 1.1, 1.16), Vector2(0.3, 0.3), "hand", PI)
+	k.light(h + Vector3(3.0, 2.3, 0.8), Color(1.0, 0.22, 0.16), 0.8, 2.6, true)
+	# lab: GOGGLES ON, over and over, on the wall behind the benches
+	k.room = "lab"
+	var l := LAB
+	var g := k.label("GOGGLES ON\nGOGGLES ON\nGOGGLES ON\nGOGGLES ON", l + Vector3(-3.3, 1.95, -4.43), 0.0, 64, Color(0.62, 0.03, 0.02))
+	g.rotation.z = 0.03
+	g.shaded = false
+	k.spot(l + Vector3(-3.3, 0.4, -3.3), l + Vector3(-3.3, 1.95, -4.5), Color(1.0, 0.3, 0.24), 1.2, 5.0, 38.0)
+	k.floor_decal(l + Vector3(1.9, 0, -2.85), Vector2(1.1, 1.1), "blood", 1.2)
 
 
 # ---------------- lecture hall SCI 1350 (level 2: the dark) ----------------
@@ -351,15 +421,15 @@ static func lecture(k: ProtoKit) -> Dictionary:
 	var exit_l := k.label("EXIT", c + Vector3(0, 3.15 + 2.6, 8.9), PI, 50, Color(0.3, 1.0, 0.45))
 	exit_l.shaded = false
 	k.light(c + Vector3(0, 3.15 + 2.3, 8.3), Color(0.3, 1.0, 0.45), 0.25, 2.5)
-	var out_door := k.door_link(c + Vector3(0, 3.15, 8.35), "", Vector3.ZERO, 0.0,
-		{"needs": "open_lecture", "prompt": "Open the door", "locked_text": ["The door you came in by is locked.", "From the other side, someone is breathing on the glass."], "final": true})
+	var out_door := k.door_link(c + Vector3(0, 3.15, 8.6), "", Vector3.ZERO, 0.0,
+		{"radius": 1.1, "needs": "open_lecture", "prompt": "Open the door", "locked_text": ["The door you came in by is locked.", "From the other side, someone is breathing on the glass."], "final": true})
 	# fixed cameras: from the stage up the rows, from the back down to the stage, the podium close
 	k.cam(c + Vector3(-6.0, 2.6, -3.0), c + Vector3(2.0, 1.0, -7.5), c + Vector3(0, 1, -6.75), Vector3(16.0, 4, 4.5), 64.0)
 	k.cam(c + Vector3(6.0, 2.4, -8.0), c + Vector3(-1.0, 2.0, 0.0), c + Vector3(0, 2, -1.75), Vector3(16.0, 6, 5.5), 64.0)
 	k.cam(c + Vector3(-7.2, 4.6, -1.0), c + Vector3(1.0, 2.6, 4.0), c + Vector3(0, 2, 3.25), Vector3(16.0, 8, 4.5), 64.0)
 	k.cam(c + Vector3(6.8, 6.0, 8.5), c + Vector3(-1.0, 1.0, -3.0), c + Vector3(0, 3, 7.25), Vector3(16.0, 8, 3.5), 64.0)
 	return {"seats": seats, "slide": slide, "screen": screen, "screen_light": screen_light, "out_door": out_door,
-		"start": c + Vector3(0.0, 3.15, 8.1), "podium": c + Vector3(1.8, 0, -6.7)}
+		"start": c + Vector3(0.0, 3.15, 7.3), "podium": c + Vector3(1.8, 0, -6.7)}
 
 
 # ---------------- stairwell (the ending) ----------------
