@@ -6,7 +6,8 @@ extends EditorScenePostImport
 ## - the exported LOD1/LOD2 meshes are removed: Godot builds its own LODs from LOD0 (meshes/generate_lods).
 
 const LOOPING := ["talk_gesture", "queue_idle", "look_tablet", "use_terminal", "sit_idle", "idle", "waddle", "wave", "happy",
-	"red_pen_note", "careful_son", "big_laugh", "festive_wave", "think_chin", "arms_crossed", "possessed_idle", "possessed_shamble", "hands_behind_back"]
+	"red_pen_note", "careful_son", "big_laugh", "festive_wave", "think_chin", "arms_crossed", "possessed_idle", "possessed_shamble", "hands_behind_back",
+	"carry_walk", "push_cart_walk", "lean_rail", "sit_eat", "work_crouch"]
 
 func _post_import(scene: Node) -> Object:
 	for ap: AnimationPlayer in scene.find_children("*", "AnimationPlayer", true, false):

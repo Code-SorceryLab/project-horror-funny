@@ -47,6 +47,8 @@ func _run():
 			if c.begins_with("Cris"): need += ["red_pen_note", "careful_son", "possessed_idle", "possessed_shamble", "lurch"]
 			for n in need: check(ap.has_animation(n), c + ": missing clip " + n)
 			check(anims.size() >= 9, c + ": expected the 7 shared clips plus 2 of its own")
+			for n in ["carry_walk", "push_cart_walk", "lean_rail", "sit_eat", "work_crouch"]:   # cycles from the clip pipeline
+				if ap.has_animation(n): check(ap.get_animation(n).loop_mode != Animation.LOOP_NONE, c + ": " + n + " should loop")
 			var rest_hips = bone_pos(sk, "Hips").y
 			at(ap, "queue_idle", 1.0)
 			var lf = bone_pos(sk, "LeftFoot"); var rf = bone_pos(sk, "RightFoot")
