@@ -50,16 +50,16 @@
   "RightToes": "DEF-toe.R"
  },
  "root": "root",
- "height_m": 1.788,
+ "height_m": 1.803,
  "rest_pose": "A-pose",
  "arm_angle_below_horizontal_deg": {
-  "L": 55.8,
-  "R": 55.8
+  "L": 62.9,
+  "R": 63.3
  },
  "unity_note": "Rig > Animation Type Humanoid, Avatar Definition Create From This Model; the bones map by name. Rest is an A-pose: in Configure use Pose > Enforce T-Pose (raises the upper arms by the angle above) before Apply.",
  "lod_tris": [
-  3968,
-  3968,
+  9000,
+  6000,
   1800
  ]
 }

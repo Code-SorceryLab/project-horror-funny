@@ -53,13 +53,13 @@
  "height_m": 1.82,
  "rest_pose": "A-pose",
  "arm_angle_below_horizontal_deg": {
-  "L": 68.1,
-  "R": 68.1
+  "L": 68.6,
+  "R": 68.9
  },
  "unity_note": "Rig > Animation Type Humanoid, Avatar Definition Create From This Model; the bones map by name. Rest is an A-pose: in Configure use Pose > Enforce T-Pose (raises the upper arms by the angle above) before Apply.",
  "lod_tris": [
-  4412,
-  4412,
+  9000,
+  6000,
   1800
  ]
 }
