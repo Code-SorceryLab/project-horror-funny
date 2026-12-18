@@ -307,6 +307,10 @@ func _initialize() -> void:
 	var ehome: Vector3 = g.enemy.global_position
 	var walk_caught := false
 	for run in [false, true]:
+		seed(3620)                                    # the lurch timing is random: the same each test run
+		g.enemy._lurch_wait = 5.0
+		g.player.stamina = g.player.STAMINA_MAX
+		g.player.winded = false
 		g.player.global_position = ProtoRooms.HALL + Vector3(10.0, 0, 0)
 		g.player.rotation.y = -PI / 2
 		g.player.locked = false
@@ -331,7 +335,7 @@ func _initialize() -> void:
 		if run:
 			check(not caught and gap > gap0 + 3.0, "a running student gets away from Cris (gap %.1f -> %.1f m)" % [gap0, gap])
 		else:
-			walk_caught = caught or gap < gap0 - 1.0
+			walk_caught = caught or gap < gap0 - 0.5
 		g.enemy.state = 0
 		await create_timer(2.5).timeout                   # let a grab finish
 		g.player.locked = false

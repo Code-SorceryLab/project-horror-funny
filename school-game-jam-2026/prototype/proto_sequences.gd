@@ -736,7 +736,7 @@ func lab_scare(approach := false) -> void:
 	var c: Camera3D = g.cam_for(g.player.global_position)
 	if c: c.make_current()
 	g.player.locked = false
-	await g.msg("He is back at the fume hood, facing the wall.")
+	await g.msg("He is back where he stood, facing the wall.")
 	if approach:
 		await tree().process_frame
 		g.busy = false

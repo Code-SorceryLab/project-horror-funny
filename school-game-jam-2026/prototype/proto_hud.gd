@@ -14,6 +14,8 @@ var _place_box: PanelContainer
 var _toast: Label
 var _sub: Label
 var _sub_tween: Tween
+var _stam_box: Control              # the stamina bar, bottom left, only while it is not full
+var _stam_fill: ColorRect
 var _hint_box: PanelContainer
 var _hint: Label
 var _bar: HBoxContainer
@@ -103,6 +105,22 @@ func _ready() -> void:
 	_pickup.offset_left = -150; _pickup.offset_top = -240; _pickup.offset_right = 150; _pickup.offset_bottom = 60
 	_pickup.visible = false
 	add_child(_pickup)
+	_stam_box = Control.new()
+	_stam_box.anchor_top = 1.0; _stam_box.anchor_bottom = 1.0
+	_stam_box.offset_left = 60; _stam_box.offset_top = -205; _stam_box.offset_right = 380; _stam_box.offset_bottom = -170
+	_stam_box.modulate.a = 0.0
+	_stam_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stam_box)
+	var sl := _label(22, Color(0.9, 0.9, 0.88))
+	sl.text = "STAMINA"
+	_stam_box.add_child(sl)
+	var sbg := ColorRect.new()
+	sbg.color = Color(0, 0, 0, 0.7)
+	sbg.position = Vector2(110, 8); sbg.size = Vector2(210, 14)
+	_stam_box.add_child(sbg)
+	_stam_fill = ColorRect.new()
+	_stam_fill.position = Vector2(112, 10); _stam_fill.size = Vector2(206, 10)
+	_stam_box.add_child(_stam_fill)
 	# the tutorial card, top right: one thing to try at a time
 	_hint_box = PanelContainer.new()
 	var hs := StyleBoxFlat.new()
@@ -133,6 +151,12 @@ func _process(delta: float) -> void:
 		for s in _slots:
 			s.shade.size.y = 88.0 * clampf(left / 4.0, 0.0, 1.0)
 	_update_osd()
+	if game and game.player:
+		var p: Node = game.player
+		var full: bool = p.stamina >= p.STAMINA_MAX - 0.01
+		_stam_box.modulate.a = lerpf(_stam_box.modulate.a, 0.0 if full else 1.0, clampf(delta * 5.0, 0.0, 1.0))
+		_stam_fill.size.x = 206.0 * p.stamina / p.STAMINA_MAX
+		_stam_fill.color = Color(0.9, 0.2, 0.15) if p.winded else Color(0.85, 0.82, 0.75)
 
 
 func _unhandled_input(event: InputEvent) -> void:

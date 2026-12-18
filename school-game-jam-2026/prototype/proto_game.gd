@@ -61,7 +61,14 @@ var subtitles := true
 var flashes := true                 # SETTINGS: off = no white or red flashes in the scares
 var controls := "modern"           # modern: move where you press, from the camera; tank: the classic controls
 var options: ProtoOptions          # the SETTINGS screen while it is open
-var _fake_t := 0.0                  # time to the next fake-out (dead air, then nothing)
+var _alarm: AudioStreamPlayer        # the chase alarm, while Cris chases you in your room
+var _blink_lights := {}              # light -> was it on, for the blinking during a chase
+var _blink_t := 0.0
+var cam_lock := false                # a scare's close-up holds the shot: the room cameras wait
+var face_scares := 0                 # hard cuts to a face in play: at most 3 (video research), then the scare has no cut
+var _build_t := 0.0                  # the build-up director: time into the current build
+var _build_len := 0.0                # when this build pops (random, under 45 s)
+var _build_cues: Array = []          # cue times still to come in this build
 var tut_step := -1                  # the tutorial card on screen (-1: none yet, 99: done)
 var _tut_from := Vector3.ZERO
 var _tut_t := 0.0
@@ -345,13 +352,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var c := cam_for(player.global_position)
 	var cur := vp.get_camera_3d()
-	if c and c != cur and not _cam_holds(cur, player.global_position):
+	if c and c != cur and not cam_lock and not _cam_holds(cur, player.global_position):
 		c.make_current()                       # a hard cut, as in the fixed-camera games
 	_current = _closest()
 	hud.set_prompt(("[E]  " + _current.prompt) if not _current.is_empty() and not busy and not player.locked else "")
 	_update_stress(delta)
 	_update_tutorial(delta)
-	_update_fake_out(delta)
+	_update_chase_fx(delta)
+	_update_build(delta)
 	_update_stalker()
 	_scare_triggers()
 	seq.update_audience()
@@ -376,6 +384,15 @@ func _update_stress(delta: float) -> void:
 			hud.toast("BATTERY EMPTY")
 
 
+## JP stands somewhere else in the lab: by the eyewash, or in the corner, his back to you.
+func _move_stalker() -> void:
+	var L := ProtoRooms.LAB
+	var spots := [[sets.lab.stalker_spot, PI], [L + Vector3(-4.9, 0, 1.0), -PI / 2], [L + Vector3(5.2, 0, -3.8), PI * 0.75]]
+	var s: Array = spots.pick_random()
+	stalker.global_position = s[0]
+	stalker.rotation.y = s[1]
+
+
 func _update_stalker() -> void:
 	# the possessed professor in the lab keeps his head turned to the player
 	if room != "lab" or stalker == null:
@@ -387,16 +404,124 @@ func _update_stalker() -> void:
 	tw.head_tilt_degrees = 18.0 if absf(ang) > 100.0 else 0.0
 
 
+## A chase: the alarm sounds and the room's lights blink with it (video research: screech plus blinking lights).
+func _update_chase_fx(delta: float) -> void:
+	var on: bool = enemy.state == ProtoEnemy.State.CHASE and enemy.room == room and room in ["atrium", "hall", "lab"]
+	if on:
+		if _alarm == null:
+			_alarm = AudioStreamPlayer.new()
+			_alarm.stream = load(SFX + "alarm_chase.wav")
+			_alarm.bus = "SFX"
+			_alarm.volume_db = -15.0
+			_alarm.finished.connect(_alarm.play)
+			add_child(_alarm)
+			_alarm.play()
+			for l: Light3D in world.find_children("*", "Light3D", true, false):
+				if l.get_meta("room", "") == room:
+					_blink_lights[l] = l.visible
+		_blink_t += delta
+		var lit := fmod(_blink_t, 0.5) < 0.25
+		for l: Light3D in _blink_lights:
+			if is_instance_valid(l):
+				l.visible = _blink_lights[l] and lit
+	elif _alarm:
+		_alarm.queue_free()
+		_alarm = null
+		for l: Light3D in _blink_lights:
+			if is_instance_valid(l):
+				l.visible = _blink_lights[l]
+		_blink_lights.clear()
+
+
 ## Fake-outs (horror-video research): the same dead air as before a scare, then nothing, or a far sound.
 ## So silence itself becomes a threat, and the real scares cannot be timed.
-func _update_fake_out(delta: float) -> void:
+## The build-up director (video 1: "the build-up is the scare"): a quiet stretch, then 3 or 4 cues that grow
+## (a light dies, far footsteps, tape static, a handle rattles) at random times, then the pop within 45 s:
+## dead air and nothing, or a figure at the edge of the shot for a moment. The player cannot time it.
+func _update_build(delta: float) -> void:
 	if auto or busy or room not in ["atrium", "hall", "lab"] or enemy.state == ProtoEnemy.State.CHASE:
 		return
-	if _fake_t <= 0.0:
-		_fake_t = randf_range(45.0, 80.0)
-	_fake_t -= delta
-	if _fake_t <= 0.0:
+	if _build_len <= 0.0:
+		_build_len = randf_range(28.0, 45.0)
+		_build_t = -randf_range(15.0, 35.0)            # a quiet stretch first
+		_build_cues = [0.0]
+		for k in randi_range(2, 3):
+			_build_cues.append(randf_range(4.0, _build_len - 3.0))
+		_build_cues.sort()
+	_build_t += delta
+	while not _build_cues.is_empty() and _build_t >= _build_cues[0]:
+		_build_cues.pop_front()
+		_cue(3 - _build_cues.size())
+	if _build_t >= _build_len:
+		_build_len = 0.0
+		if randf() < 0.45:
+			_apparition()
+		else:
+			_fake_out()
+
+
+## One build-up cue, stronger as the build goes on (0: weakest).
+func _cue(level: int) -> void:
+	match clampi(level, 0, 3):
+		0:
+			var ls: Array = world.find_children("*", "OmniLight3D", true, false).filter(func(l): return l.get_meta("room", "") == room and l.visible)
+			if not ls.is_empty():
+				var l: Light3D = ls.pick_random()
+				l.visible = false
+				get_tree().create_timer(randf_range(0.4, 0.9)).timeout.connect(func(): if is_instance_valid(l): l.visible = true)
+				sfx3d("fluoro_hum", l.global_position, -8.0)
+		1:
+			var far := player.global_position + Vector3(randf_range(-7, 7), 0.2, randf_range(-7, 7))
+			for k in 3:
+				get_tree().create_timer(k * 0.55).timeout.connect(func(): sfx3d("step_tile_%02d" % (k + 1), far, -4.0))
+		2:
+			post.set_shader_parameter("fade_to_noise", 0.25)
+			sfx("tape_static", -16.0)
+			get_tree().create_timer(0.3).timeout.connect(func(): post.set_shader_parameter("fade_to_noise", 0.0))
+		3:
+			sfx3d("door_rattle", player.global_position + Vector3(randf_range(-4, 4), 1.0, randf_range(-4, 4)), -2.0)
+			player.stress = minf(player.stress + 8.0, 100.0)
+
+
+## The pop with no face: one of them stands at the far edge of the shot, facing you, then is gone.
+func _apparition() -> void:
+	var cam := vp.get_camera_3d()
+	var zone: Dictionary = {}
+	for z in kit.zones:
+		if z.cam == cam:
+			zone = z
+	if cam == null or zone.is_empty():
 		_fake_out()
+		return
+	var box: AABB = zone.box
+	var best := Vector3.INF
+	var bd := 0.0
+	for cx in [0.15, 0.85]:
+		for cz in [0.15, 0.85]:
+			var p := Vector3(box.position.x + box.size.x * cx, 0, box.position.z + box.size.z * cz)
+			var d := p.distance_to(player.global_position)
+			if d > bd and d > 3.0 and cam.is_position_in_frustum(p + Vector3(0, 1.2, 0)):
+				best = p
+				bd = d
+	if best == Vector3.INF:
+		_fake_out()
+		return
+	await hush(randf_range(1.0, 1.5))
+	var who: Array = [["Usman", "SM_Usman"], ["Ken", "SM_Ken"], ["Ali", "SM_Ali"], ["Annie-Lee", "SM_Annie"]].pick_random()
+	var m := ProtoLook.spawn("res://assets/characters/%s/%s.fbx" % who, world, best, 0.0, "queue_idle")
+	m.look_at(Vector3(player.global_position.x, 0, player.global_position.z), Vector3.UP, true)
+	ProtoLook.set_param(m, "possession", 1.0)
+	ProtoLook.anim(m).speed_scale = 0.0
+	sfx("tension_sting", -4.0, 0.8)
+	player.stress = minf(player.stress + 20.0, 100.0)
+	print("[proto] apparition f%d" % Engine.get_process_frames())
+	await get_tree().create_timer(0.7).timeout
+	post.set_shader_parameter("tracking", 0.8)
+	await get_tree().create_timer(0.12).timeout
+	m.queue_free()
+	post.set_shader_parameter("tracking", 0.0)
+	var i := AudioServer.get_bus_index("Music")
+	create_tween().tween_method(func(v): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), 0.0, 3.0)
 
 
 func _fake_out() -> void:
@@ -665,7 +790,11 @@ func _use_door(it: Dictionary) -> void:
 
 func enter(room_id: String, pos: Vector3, face: float) -> void:
 	room = room_id
-	_current = {}                           # the last room's door must not fire again in the new room
+	_current = {}
+	if room_id == "lab" and stalker and not flags.has("scare_done"):
+		if flags.has("lab_visited") and randf() < 0.67:
+			_move_stalker()                    # he is not always where you left him
+		flags["lab_visited"] = true                           # the last room's door must not fire again in the new room
 	player.global_position = pos
 	player.rotation.y = face
 	player.velocity = Vector3.ZERO
@@ -1112,7 +1241,7 @@ func hush(seconds := 0.8) -> void:
 ## Then the score comes back. kind 1-3 picks the stinger.
 func scare(kind := 1, volume_db := 0.0, face: Node3D = null) -> void:
 	# Puppet Combo rules (NPC-tools/review/puppet_combo_deep_dive.md): call hush() first for the dead air,
-	# then CUT to the face (fov 32, 0.42 m) and hold it 0.7 s; one hit sound; shake 0.3 s or less;
+	# then CUT to the face (fov 36, 0.6 m, level with the eyes, lit) and hold it 0.7 s; one hit sound; shake 0.3 s or less;
 	# no strobe over a face, and at most 6 frames of flash without one.
 	print("[proto] scare f%d" % Engine.get_process_frames())
 	sfx("sting_scare_%02d" % clampi(kind, 1, 3), volume_db, randf_range(0.95, 1.05), MUSIC)
@@ -1120,14 +1249,29 @@ func scare(kind := 1, volume_db := 0.0, face: Node3D = null) -> void:
 	player.stress = minf(player.stress + 25.0, 100.0)
 	var back := vp.get_camera_3d()
 	var close: Camera3D = null
+	if face and is_instance_valid(face) and playing:
+		face_scares += 1
+		if face_scares > 3:
+			face = null
 	if face and is_instance_valid(face):
 		close = Camera3D.new()
-		close.fov = 32.0
+		close.fov = 36.0
 		world.add_child(close)
-		var head := _head_of(face)
-		var eye := head + face.global_basis.z * 0.42 + Vector3(0, 0.02, 0)
+		var head := _head_of(face) - Vector3(0, 0.05, 0)          # the eyes: the head joint sits above them on these rigs
+		# from where the student's eyes are, when the face is that close: the player sees what the student sees
+		var to_p := player.global_position - face.global_position
+		to_p.y = 0.0
+		var dir := to_p.normalized() if to_p.length() < 2.0 else face.global_basis.z
+		var eye := head + dir * 0.6                               # level with the eyes
 		close.global_transform = Transform3D(Basis.looking_at(head - eye, Vector3.UP), eye)
+		var key := OmniLight3D.new()                              # a cold light on the face, or it is only a shape
+		key.light_color = Color(0.85, 1.0, 0.9)
+		key.light_energy = 1.3
+		key.omni_range = 1.4
+		key.position = Vector3(0.08, -0.3, 0.0)                   # from below, the old horror light
+		close.add_child(key)
 		close.make_current()
+		cam_lock = true
 		post.set_shader_parameter("color_levels", 8.0)
 		post.set_shader_parameter("bleed", 4.0)
 	else:
@@ -1140,6 +1284,7 @@ func scare(kind := 1, volume_db := 0.0, face: Node3D = null) -> void:
 	shake(0.3)
 	await get_tree().create_timer(0.7).timeout
 	if close:
+		cam_lock = false
 		close.queue_free()
 		if is_instance_valid(back) and back.is_inside_tree():
 			back.make_current()

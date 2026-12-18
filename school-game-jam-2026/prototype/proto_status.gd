@@ -158,6 +158,32 @@ func toggle() -> void:
 	if visible:
 		game.flags["opened_status"] = true
 		refresh()
+		# video 1 (00:53): one scare in the "safe" inventory, the first time you open it after Cris wakes
+		if game.flags.has("got_cookie_tin") and not game.flags.has("inv_glitch") and not game.auto:
+			game.flags["inv_glitch"] = true
+			_glitch()
+
+
+func _glitch() -> void:
+	await get_tree().create_timer(randf_range(0.9, 1.6), true, false, true).timeout
+	if not visible:
+		return
+	for icon in _slots:
+		icon.texture = ProtoInventory.item("red_pen").icon
+	_name.text = "YOU LEFT THE GROUP"
+	_name.add_theme_color_override("font_color", Color(0.9, 0.1, 0.08))
+	_kind.text = ""
+	_desc.text = "STAY WITH THE GROUP  STAY WITH THE GROUP  STAY WITH THE GROUP  STAY WITH THE GROUP"
+	game.sfx("sting_scare_02", -4.0, 0.9, game.MUSIC)
+	game.sfx("sting_tape_tear", -10.0, 1.0, game.MUSIC)
+	var snow := ColorRect.new()
+	snow.color = Color(0.55, 0.0, 0.0, 0.35)
+	snow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(snow)
+	await get_tree().create_timer(0.45, true, false, true).timeout
+	snow.queue_free()
+	_name.add_theme_color_override("font_color", AMBER)
+	refresh()
 
 
 ## Closes at once, for item uses that take over (a key at a door, reading the draft).

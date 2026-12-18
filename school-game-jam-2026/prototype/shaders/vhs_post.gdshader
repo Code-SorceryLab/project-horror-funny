@@ -13,6 +13,7 @@ uniform float tracking = 0.0;           // 0..1 tracking band strength (scares, 
 uniform float grain = 0.06;
 uniform float scanlines = 0.18;
 uniform float vignette = 0.75;
+uniform float corner = 0.035;           // rounded CRT corners (video research: the old tube screen)
 uniform float stress = 0.0;             // 0..1, from the game: darker edges, more grain
 uniform float fade_to_noise = 0.0;      // 0..1 replaces the image with tape snow
 uniform bool mono = false;              // black-and-white tape
@@ -59,5 +60,7 @@ void fragment() {
 	}
 	vec3 snow = vec3(hash(px + floor(t * 40.0)));
 	col = mix(col, snow * 0.8, fade_to_noise);
+	vec2 cq = abs(SCREEN_UV - 0.5) - (0.5 - corner);
+	col *= 1.0 - smoothstep(-0.004, 0.0015, length(max(cq * vec2(1.0, 0.5625 / 0.5625), 0.0)) - corner);
 	COLOR = vec4(col, 1.0);
 }

@@ -24,6 +24,7 @@ var player: ProtoPlayer
 var game: Node
 var ap: AnimationPlayer
 var model: Node3D
+var _stuns := 0                # each stun is shorter than the last: the pen only buys time
 var marked := false            # the red pen marks a target: the next stun lasts longer
 var _cooldown := 0.0
 var _first_grab := true
@@ -38,6 +39,7 @@ const HUNT_LINES := ["your_draft_was_due_friday", "only_for_people_who_finish_on
 func _ready() -> void:
 	model = (load(MODEL) as PackedScene).instantiate()
 	add_child(model)
+	model.scale = Vector3.ONE * 1.12           # a head taller than the student (video research: size makes you feel small)
 	ProtoLook.apply(model, 1.0, 0.35, load("res://assets/characters/Cris/SM_Cris_possessed.png"), load("res://assets/characters/Cris/SM_Cris_possessed_glow.png"))
 	ap = ProtoLook.anim(model)
 	var col := CollisionShape3D.new()
@@ -145,7 +147,8 @@ func hit_by_pen() -> bool:
 	ap.play("shoved", 0.05)
 	var back := global_position + to.normalized() * 0.8
 	create_tween().tween_property(self, "global_position", back, 0.3).set_ease(Tween.EASE_OUT)
-	var hold := 5.5 if marked else 4.0
+	var hold := maxf((5.5 if marked else 4.0) - 0.9 * _stuns, 1.8)
+	_stuns += 1
 	marked = true
 	if not _was_stunned:
 		_was_stunned = true

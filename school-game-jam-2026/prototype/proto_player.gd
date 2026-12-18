@@ -17,6 +17,9 @@ const QUICK_TURN := 0.35  # seconds for the 180-degree quick turn (back + run)
 var hp := 100
 var stress := 0.0              # 0..100: rises near danger, falls when safe
 var boost_until := 0.0         # energy drink: faster running until this game time
+const STAMINA_MAX := 7.0       # seconds of running (video research: limited running is part of the helplessness)
+var stamina := STAMINA_MAX
+var winded := false            # out of breath: no running until stamina is back to 35%
 var locked := false            # no control during doors, grabs, pickups and messages
 var driver: Object = null      # auto-play: an object with axes(player) -> Vector3(forward, turn, run)
 var footstep := "step_soft"
@@ -122,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	if a.x > 0.1:
 		if hurt and not boosted:
 			speed = LIMP; clip = "walk_hurt"
-		elif a.z > 0.5 or boosted:
+		elif (a.z > 0.5 and not winded) or boosted:
 			speed = RUN * (1.35 if boosted else 1.0); clip = "run"
 		else:
 			speed = WALK; clip = "walk"
@@ -130,6 +133,15 @@ func _physics_process(delta: float) -> void:
 		speed = -BACK; clip = "walk_back"
 	elif absf(a.y) > 0.1 or _modern_turning:
 		clip = "turn_in_place"
+	if clip == "run" and not boosted and driver == null:
+		stamina = maxf(stamina - delta, 0.0)
+		if stamina <= 0.0 and not winded:
+			winded = true
+			game.sfx("player_breath", -6.0)
+	else:
+		stamina = minf(stamina + delta * (0.75 if speed == 0.0 else 0.5), STAMINA_MAX)
+		if winded and stamina > STAMINA_MAX * 0.35:
+			winded = false
 	# 8 m/s2 up, 14 m/s2 down: a walk starts in about 0.1 s and stops at once
 	_speed = move_toward(_speed, speed, (8.0 if absf(speed) > absf(_speed) else 14.0) * delta) if driver == null else speed
 	velocity = global_basis.z * _speed
