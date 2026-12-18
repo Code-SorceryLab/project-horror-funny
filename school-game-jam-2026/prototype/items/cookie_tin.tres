@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ProtoItem" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://prototype/item_data.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_cookie_tin_256.png" id="2_i"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_cookie_tin_64.png" id="3_i"]
+
+[resource]
+script = ExtResource("1_s")
+id = "cookie_tin"
+display_name = "Cookie Tin"
+description = "A red tin of cookies. The lid says: 'You earned it.'\nThree cookies left. Each one restores a little health."
+icon = ExtResource("2_i")
+icon_small = ExtResource("3_i")
+kind = 1
+heal = 15
+stress_relief = 10
+charges = 3
+cooldown = 4.0
+use_text = "You eat a cookie. You earned it."

@@ -7,7 +7,7 @@ extends EditorScenePostImport
 
 const LOOPING := ["talk_gesture", "queue_idle", "look_tablet", "use_terminal", "sit_idle", "idle", "waddle", "wave", "happy",
 	"red_pen_note", "careful_son", "big_laugh", "festive_wave", "think_chin", "arms_crossed", "possessed_idle", "possessed_shamble", "hands_behind_back",
-	"carry_walk", "push_cart_walk", "lean_rail", "sit_eat", "work_crouch"]
+	"carry_walk", "push_cart_walk", "lean_rail", "sit_eat", "work_crouch", "walk", "run", "walk_back", "walk_hurt", "turn_in_place", "drink_coffee"]
 
 func _post_import(scene: Node) -> Object:
 	for ap: AnimationPlayer in scene.find_children("*", "AnimationPlayer", true, false):

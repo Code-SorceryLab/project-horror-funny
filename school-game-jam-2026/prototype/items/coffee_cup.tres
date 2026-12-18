@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ProtoItem" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://prototype/item_data.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_coffee_cup_256.png" id="2_i"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_coffee_cup_64.png" id="3_i"]
+
+[resource]
+script = ExtResource("1_s")
+id = "coffee_cup"
+display_name = "Coffee Cup"
+description = "Cold open-house coffee in a paper cup.\nIt tastes like an 8 a.m. lecture."
+icon = ExtResource("2_i")
+icon_small = ExtResource("3_i")
+kind = 1
+heal = 15
+stress_relief = 25
+charges = 1
+cooldown = 3.0
+use_text = "You drink the cold coffee. Your hands stop shaking. A bit."

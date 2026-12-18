@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ProtoItem" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://prototype/item_data.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_first_aid_spray_256.png" id="2_i"]
+[ext_resource type="Texture2D" path="res://assets/ui/item_first_aid_spray_64.png" id="3_i"]
+
+[resource]
+script = ExtResource("1_s")
+id = "first_aid_spray"
+display_name = "First Aid Spray"
+description = "Restores all health.\nThe label says: not for academic wounds."
+icon = ExtResource("2_i")
+icon_small = ExtResource("3_i")
+kind = 1
+heal = 100
+stress_relief = 30
+charges = 1
+cooldown = 5.0
+use_text = "You spray the wounds. It stings. It works."
